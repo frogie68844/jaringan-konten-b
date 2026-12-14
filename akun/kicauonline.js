@@ -10,7 +10,7 @@ function render(ctx,s,i){
   s.warn=[];ctx.clearRect(0,0,W,H);bg(ctx);ctx.textBaseline="alphabetic";
   if(s.type==="cover"){
     photo(ctx,s,66,77.4,963,643.9);
-    if(imgs.logo)ctx.drawImage(imgs.logo,66,746.9,150.6,67.5);
+    if(imgs.logo)((im,x,y,w,h,al=0.5)=>{const iw=im.naturalWidth||im.width||1,ih=im.naturalHeight||im.height||1,sc=Math.min(w/iw,h/ih),dw=iw*sc,dh=ih*sc;ctx.drawImage(im,x+(w-dw)*al,y+(h-dh)/2,dw,dh)})(imgs.logo,66,746.9,150.6,67.5,0);
     const g=ctx.createLinearGradient(75.8,0,1029,0);g.addColorStop(0,"#FF3131");g.addColorStop(1,"#FF914D");
     ctx.fillStyle=g;ctx.fillRect(75.8,887.8,953.2,331.9);ctx.fillStyle="#fff";ctx.fillRect(66,867,948,336.1);
     const L=layout(ctx,plain(s.text),924,65.3,700);const n=L.lines.length;

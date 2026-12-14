@@ -17,7 +17,7 @@ function render(ctx,s,i){
     const g=ctx.createLinearGradient(0,567,0,1231);GR.forEach((a,k)=>g.addColorStop(k/20,`rgba(0,19,94,${a})`));ctx.fillStyle=g;ctx.fillRect(0,567,1080,664);
     ctx.fillStyle="#00135E";ctx.fillRect(0,1230,1080,120);
     ctx.fillStyle="#fff";ctx.fillRect(66,728,935,4);
-    if(imgs.logo)ctx.drawImage(imgs.logo,432,626.5,64,71);
+    if(imgs.logo)((im,x,y,w,h,al=0.5)=>{const iw=im.naturalWidth||im.width||1,ih=im.naturalHeight||im.height||1,sc=Math.min(w/iw,h/ih),dw=iw*sc,dh=ih*sc;ctx.drawImage(im,x+(w-dw)*al,y+(h-dh)/2,dw,dh)})(imgs.logo,432,626.5,64,71,0.5);
     ctx.letterSpacing="-0.6px";ctx.fillStyle="#fff";ctx.font="italic 700 20.5px Poppins";ctx.fillText("BINCANG",504,639+18);ctx.font="italic 400 20.5px Poppins";ctx.fillText("BANGSA",504,639+42);
     const t1=plain(s.text).trim(),t2=plain(s.text2).trim();let fs=94.7,L1,L2,n,lh,ls;
     for(;;){ls=-0.046*fs;lh=0.93*fs;ctx.letterSpacing=ls+"px";L1=layout(ctx,t1,984,fs,700);L2=t2?layout(ctx,t2,984,fs,700):{lines:[],fonts:L1.fonts};n=L1.lines.length+L2.lines.length;if(763+n*lh<=1291||fs<=66)break;fs-=4}

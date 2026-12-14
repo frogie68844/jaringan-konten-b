@@ -29,7 +29,7 @@ function render(ctx,s,i){
   if(s.type==="cover"){
     ctx.fillStyle="#081428";ctx.fillRect(0,0,W,H);photo(ctx,s,-28.14,-36.41,1289.95,799.88);
     const g=ctx.createLinearGradient(0,358.43,0,776.2);g.addColorStop(0,"rgba(8,20,40,0)");g.addColorStop(1,"rgba(8,20,40,1)");ctx.fillStyle=g;ctx.fillRect(0,358.43,W,417.77);
-    if(imgs.logo)ctx.drawImage(imgs.logo,414.9,31.13,250.2,76.87);
+    if(imgs.logo)((im,x,y,w,h,al=0.5)=>{const iw=im.naturalWidth||im.width||1,ih=im.naturalHeight||im.height||1,sc=Math.min(w/iw,h/ih),dw=iw*sc,dh=ih*sc;ctx.drawImage(im,x+(w-dw)*al,y+(h-dh)/2,dw,dh)})(imgs.logo,414.9,31.13,250.2,76.87,0.5);
     ctx.fillStyle="#fff";ctx.beginPath();ctx.roundRect(108,798.47,864,369.24,19.12);ctx.fill();
     ctx.beginPath();ctx.moveTo(453.2,1088);ctx.lineTo(626.8,1088);ctx.lineTo(540,1212.7);ctx.closePath();ctx.fill();
     ctx.fillStyle="#DE192A";ctx.beginPath();ctx.moveTo(185.26,763.48);ctx.lineTo(408.48,763.48);ctx.lineTo(379.39,833.46);ctx.lineTo(156.17,833.46);ctx.closePath();ctx.fill();

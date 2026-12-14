@@ -22,7 +22,7 @@ function cetak(ctx,s,x,y,w,h,pad,padB,rot){ctx.save();ctx.translate(x+w/2,y+h/2)
   photo(ctx,s,-w/2+pad,-h/2+pad,w-2*pad,h-pad-padB);ctx.restore()}
 function tape(ctx,x,y,w,h,rot){ctx.save();ctx.translate(x+w/2,y+h/2);ctx.rotate(rot*Math.PI/180);ctx.fillStyle=TAPE;ctx.fillRect(-w/2,-h/2,w,h);ctx.restore()}
 function kop(ctx,x=802,y=40,rot=0){ctx.save();ctx.translate(x+111,y+32);if(rot)ctx.rotate(rot*Math.PI/180);ctx.fillStyle=INK;ctx.beginPath();ctx.roundRect(-111,-32,222,64,32);ctx.fill();
-  if(kopImg)ctx.drawImage(kopImg,-111+27,-32+5,167,54);ctx.restore()}
+  if(kopImg)((im,x,y,w,h,al=0.5)=>{const iw=im.naturalWidth||im.width||1,ih=im.naturalHeight||im.height||1,sc=Math.min(w/iw,h/ih),dw=iw*sc,dh=ih*sc;ctx.drawImage(im,x+(w-dw)*al,y+(h-dh)/2,dw,dh)})(kopImg,-111+27,-32+5,167,54,0.5);ctx.restore()}
 function isi(ctx,s,x,y,w,lim,label="Teks"){const L=lay(ctx,s.text,w,40),n=L.lines.length,bottom=y+n*54;drawL(ctx,L,x,y,54,40);
   if(bottom>lim)s.warn.push(["x",`${label} ${n} baris, melewati daya tampung slide ini. Pindahkan sisanya ke slide berikutnya atau pakai halaman penuh. Jangan kecilkan huruf.`]);
   else s.warn.push(["",`${label} ${n} baris`]);return{n,bottom}}
@@ -39,7 +39,7 @@ function render(ctx,s,i){
     else s.warn.push(["w","Coretan tangan cover kosong."]);
     ctx.letterSpacing="-1.5px";const L=lay(ctx,s.text.trim(),936,66,800);for(const k of["n","s"])L.fonts[k]=`800 66px ${F}`;L.fonts.r=`800 66px ${F}`;
     const n=L.lines.length;drawL(ctx,L,72,790,82,66,800);ctx.letterSpacing="0px";
-    if(imgs.logo)ctx.drawImage(imgs.logo,72,1196,214,97);cav(ctx,"geser, ya",608,1220,40,56,0,"rgba(27,27,31,0.7)","right",400);
+    if(imgs.logo)((im,x,y,w,h,al=0.5)=>{const iw=im.naturalWidth||im.width||1,ih=im.naturalHeight||im.height||1,sc=Math.min(w/iw,h/ih),dw=iw*sc,dh=ih*sc;ctx.drawImage(im,x+(w-dw)*al,y+(h-dh)/2,dw,dh)})(imgs.logo,72,1196,214,97,0);cav(ctx,"geser, ya",608,1220,40,56,0,"rgba(27,27,31,0.7)","right",400);
     if(n>4)s.warn.push(["x",`Judul ${n} baris, menabrak logo. Maksimal 4 baris.`]);else s.warn.push(["",`Judul ${n} baris`]);
     const t=plain(s.text).trim(),c=t.length,wd=t?t.split(/\s+/).length:0;
     s.warn.push([c>90?"x":"",`Judul ${c} karakter (plafon 90)`]);s.warn.push([wd<12||wd>15?"w":"",`Judul ${wd} kata (ideal 12 sampai 15)`]);

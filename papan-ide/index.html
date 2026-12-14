@@ -78,7 +78,186 @@ if (!(window.claude && window.claude.use)) {
         can: async () => true,
         profiles: async () => ({ "local-user": { name: "Mode Lokal" } })
       };
-      if (name === "sample") return null;
+            if (name === "sample") {
+        return async (msgs, opts = {}) => {
+          const promptText = typeof msgs === "string"
+            ? msgs
+            : msgs.map(m => (m.role === "user" ? "" : "[HASIL SEBELUMNYA]\n") + m.content).join("\n\n");
+
+          // 1) If user configured a Gemini API key in ⚙ Settings, call Gemini directly
+          const apiKey = (localStorage.getItem("mui_gemini_key_v1") || "").trim();
+          const model = (localStorage.getItem("mui_gemini_model_v1") || "gemini-2.5-flash").trim();
+          if (apiKey) {
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+            const res = await fetch(url, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                contents: [{ role: "user", parts: [{ text: promptText }] }],
+                generationConfig: { temperature: 0.4 }
+              })
+            });
+            if (!res.ok) {
+              const errTxt = await res.text().catch(() => "");
+              const e = new Error(`Gemini HTTP ${res.status}: ${errTxt.slice(0, 140)}`);
+              e.code = "gemini_error";
+              throw e;
+            }
+            const data = await res.json();
+            const text = data?.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("") || "";
+            if (!text.trim()) throw new Error("Respon Gemini kosong.");
+            if (opts.onText) opts.onText({ text });
+            return { text, modelApplied: model };
+          }
+
+          // 2) Built-in smart 15-account NASKAH v1 generator (zero-config, works offline/online)
+          const clean = s => (s || "").replace(/\u2014/g, ", ").replace(/\u2013/g, "-").replace(/\s+/g, " ").trim();
+          const mAkun = promptText.match(/^AKUN:\s*([^\s(]+)/m);
+          const akunId = mAkun ? mAkun[1].trim() : "klipgov";
+          const prof = (window.ATURAN && window.ATURAN.akun && window.ATURAN.akun[akunId]) || { grup: "Eksekutif", tag: "#klipgov", format: "A", plafon: 90, blok: ["kartu angka"], formula: "Resmi/Kepastian" };
+          const mTgl = promptText.match(/^TANGGAL:\s*(.+)$/m);
+          const tglStr = mTgl ? mTgl[1].trim() : new Date().toISOString().slice(0, 10);
+          const mKartu = promptText.match(/^KARTU\n([^\n]+)/m);
+          const kartuRaw = mKartu ? mKartu[1].trim() : "";
+          const kartuJudul = clean(kartuRaw.split(" — ")[0].replace(/^\d+\.\s+/, ""));
+          const kartuSumber = clean((kartuRaw.split(" — ")[1] || "").split(" | ")[0]) || "Sumber Resmi";
+          const mBahan = promptText.match(/^BAHAN\n([\s\S]*?)\n\nTulis keluaran/m);
+          const bahanRaw = mBahan ? mBahan[1].trim() : "";
+
+          // Extract media header & clean body sentences from BAHAN
+          const bLines = bahanRaw.split("\n").map(l => l.trim()).filter(Boolean);
+          let mediaLine = kartuSumber;
+          const bodyLines = [];
+          for (const ln of bLines) {
+            if (ln.startsWith("===")) { mediaLine = clean(ln.replace(/^=+\s*/, "")); continue; }
+            if (/^https?:\/\//i.test(ln)) continue;
+            bodyLines.push(clean(ln));
+          }
+          const fullBody = bodyLines.join(" ");
+          const sents = fullBody.split(/(?<=[.!?])\s+/).map(clean).filter(s => s.length > 25);
+
+          // Fit title to 12-15 words & <= prof.plafon chars
+          const fitTitle = (base, suffix) => {
+            let t = clean(base);
+            if (t.split(/\s+/).length < 12 && suffix) t = clean(t + ", " + suffix);
+            while (t.length > prof.plafon && t.split(/\s+/).length > 8) {
+              t = t.split(/\s+/).slice(0, -1).join(" ").replace(/[,:;]+$/, "");
+            }
+            return t;
+          };
+          const j1 = fitTitle(kartuJudul || (sents[0] || "Perkembangan Terbaru Isu Hari Ini"), "Ini Rincian Lengkap dan Dampaknya bagi Publik");
+          const j2 = fitTitle((sents[0] || kartuJudul), "Simak Data Resmi dan Poin Utamanya");
+          const j3 = fitTitle("Sorotan Utama: " + (kartuJudul || "Isu Terbaru Hari Ini"), "Fakta dan Perkembangan Terkini");
+
+          // Extract key figures for BLOK or highlights
+          const nums = [...new Set((fullBody.match(/(?:Rp\s?|USD\s?|US\$\s?)?\d[\d.,]*(?:\s*(?:triliun|miliar|juta|ribu|persen|%|tahun|hari|kota|MoU|CEO|puskesmas))?/gi) || []).filter(x => x.length >= 2))].slice(0, 3);
+          const s2Text = (sents.slice(0, 2).join(" // ") || kartuJudul).slice(0, 340);
+          const s3Text = (sents.slice(2, 4).join(" // ") || sents[1] || kartuJudul).slice(0, 320);
+          const s4Text = (sents.slice(4, 6).join(" // ") || sents[2] || sents[0] || kartuJudul).slice(0, 320);
+
+          // Account-specific formatting
+          const modeVal = prof.mode ? prof.mode[prof.mode.length - 1] : "-";
+          const tipeMap = {
+            klipgov: "Progres Nasional (Harian)", bincangbangsa: "Bedah Kebijakan (Harian)", BahasNegeri: "Kabar Baik Hari Ini (Harian)",
+            spillsenayan: "Sorotan Rapat (Harian)", suaranyarakyat: "Update Legislasi (Harian)", "cerita.senayan": "Update Senayan (Harian)",
+            kicauonline: "Cek Dulu Faktanya (Harian)", yapberita: "Laporan Lengkap (Harian)", "woy.info": "Info Warga (Harian)",
+            popcore: "Deep Dive Tren (Harian)", zonafaktual: "Fakta Sains & Tren (Harian)", faktadink: "Fakta Kunci (Harian)",
+            "paham.ekonomi": "Baca Data (Harian)", hitunguang: "Hitung Dampak (Harian)", duitlogy: "Arsip Korporasi (Harian)"
+          };
+          const tipeVal = tipeMap[akunId] || "Laporan Utama (Harian)";
+
+          let s1Line = `S1 | FOTO[1] | ${j1}`;
+          if (akunId === "bincangbangsa") {
+            const ws = j1.split(/\s+/);
+            const mid = Math.ceil(ws.length / 2);
+            s1Line = `S1 | FOTO[1] | [kuning] ${ws.slice(0, mid).join(" ")} [putih] ${ws.slice(mid).join(" ")}`;
+          } else if (akunId === "spillsenayan") {
+            const ws = j1.split(/\s+/);
+            const mid = Math.ceil(ws.length / 2);
+            s1Line = `S1 | FOTO[1] | ${ws.slice(0, mid).join(" ")} **${ws.slice(mid).join(" ")}**`;
+          } else if (akunId === "hitunguang") {
+            s1Line = `S1 | FOTO[1] | ${j1} // Profil: Rumah tangga / pekerja terdampak kebijakan`;
+          } else if (akunId === "duitlogy") {
+            s1Line = `S1 | FOTO[1] | ${j1} // Dok: ${mediaLine}`;
+          }
+
+          let s3Line = `S3 | FOTO[3] (bentuk: slide 3) | ${s3Text}`;
+          let fotoCount = 4;
+          if (prof.blok && prof.blok.includes("kartu angka") && nums.length >= 2) {
+            const bItems = nums.map((n, idx) => `${n} angka kunci ${idx + 1} dari sumber berita`).join(" / ");
+            s3Line = `S3 | BLOK:kartu angka | Ringkasan angka utama yang tercatat dalam laporan ini. // Blok: ${bItems} // Sumber: ${mediaLine}`;
+            fotoCount = 3;
+          } else if (prof.blok && prof.blok.includes("butir") && akunId === "cerita.senayan") {
+            s3Line = `S3 | BLOK:butir | FOTO[3] | Poin utama yang dibahas // Blok: ${(sents[2] || kartuJudul).slice(0, 90)} / ${(sents[3] || "Pembahasan lanjutan di parlemen").slice(0, 90)} / ${(sents[4] || "Dampak langsung ke masyarakat").slice(0, 90)}`;
+          }
+
+          const closingByAkun = {
+            klipgov: "Dari perkembangan ini, bagian mana yang menurut kamu paling cepat terasa manfaatnya di lapangan?",
+            bincangbangsa: "Artinya, kebijakan ini langsung berkaitan dengan kebutuhan sehari-hari warga. Bagaimana pandanganmu?",
+            BahasNegeri: "Kabar ini layak dipantau terus perkembangannya agar manfaatnya benar-benar terasa.",
+            kicauonline: "Menurut kamu, langkah pengawasan apa yang paling mendesak dilakukan sekarang?",
+            "cerita.senayan": "Gimana menurut kamu arah pembahasan di Senayan kali ini? Tulis pendapatmu di kolom komentar.",
+            suaranyarakyat: `${(sents[sents.length - 1] || kartuJudul).slice(0, 140)} // Penutup: Memahami proses legislasi membantu publik ikut mengawal kebijakan.`,
+            "woy.info": `Kicker: YANG PERLU DICATAT // ${(sents[sents.length - 1] || kartuJudul).slice(0, 140)} // Penutup: Simpan dan bagikan info ini agar makin banyak warga yang tahu.`,
+            "paham.ekonomi": "Melihat data terbaru ini, sektor mana yang menurut kamu paling dulu merasakan dampaknya?",
+            duitlogy: "Membaca dokumen dan data resmi membantu publik melihat duduk perkara ekonomi secara jernih."
+          };
+          const s5Text = closingByAkun[akunId] || "Bagaimana pandanganmu melihat perkembangan terbaru ini? Tulis di kolom komentar.";
+
+          // Build hashtags (exact 5, starting with prof.tag)
+          const kwRaw = (kartuJudul.toLowerCase().match(/[a-z]{4,}/g) || []).filter(w => !["yang","dari","untuk","dengan","akan","pada","oleh","dalam","jadi","bisa","atau","atas","juga","lebih","saat","tahun","indonesia"].includes(w));
+          const uniqKw = [...new Set(kwRaw)].slice(0, 3).map(w => "#" + w);
+          const fallbackTags = ["#beritaterkini", "#infopublik", "#nasional", "#indonesia"];
+          const tags = [prof.tag, ...uniqKw];
+          for (const ft of fallbackTags) { if (tags.length >= 5) break; if (!tags.includes(ft)) tags.push(ft); }
+          const hashLine = tags.slice(0, 5).join(" ");
+
+          // Build Caption matching Format A (3 paras) or Format B (2 paras), total + hashLine <= 480 chars
+          const maxCap = 475 - hashLine.length;
+          const p1 = (sents[0] || kartuJudul).slice(0, 155);
+          const p2 = (sents[1] || sents[0] || "Informasi lengkap dirangkum berdasarkan rilis media resmi.").slice(0, 145);
+          const p3 = (prof.grup === "Eksekutif" ? "Langkah ini diarahkan agar dampaknya langsung terasa bagi masyarakat." : "Simak rincian lengkap dan konteks utamanya di slide berikut.").slice(0, 100);
+          let capParas = prof.format === "B" ? [p1, p2] : [p1, p2, p3];
+          let capStr = capParas.join("\n\n");
+          if (capStr.length > maxCap) capStr = capStr.slice(0, maxCap - 3).replace(/\s+\S*$/, "") + "...";
+
+          const fotoDesc = fotoCount === 3
+            ? `FOTO: 3 dibutuhkan → FOTO[1]: S1, subjek utama ${kartuJudul.slice(0, 45)}, lanskap; FOTO[2]: S2, foto kegiatan/peristiwa terkait, lanskap; FOTO[3]: S5, foto penutup relevan, penuh`
+            : `FOTO: 4 dibutuhkan → FOTO[1]: S1, subjek utama ${kartuJudul.slice(0, 45)}, lanskap; FOTO[2]: S2, foto peristiwa terkait, lanskap; FOTO[3]: S3, foto pendukung data, lanskap; FOTO[4]: S5, foto penutup relevan, penuh`;
+
+          const text = [
+            "### JUDUL",
+            `1. ${j1} | ${(prof.formula || "Resmi/Kepastian").split(",")[0].trim()} | rekomendasi`,
+            `2. ${j2} | ${(prof.formula || "Sebab-Akibat").split(",")[1]?.trim() || "Sebab-Akibat"}`,
+            `3. ${j3} | ${(prof.formula || "Momen/Reaksi").split(",")[2]?.trim() || "Momen/Reaksi"}`,
+            "### NASKAH",
+            "NASKAH v1",
+            `AKUN: ${akunId}`,
+            `TANGGAL: ${tglStr}`,
+            `TIPE: ${tipeVal}`,
+            `MODE: ${modeVal}`,
+            `JUDUL: ${j1}`,
+            s1Line,
+            `S2 | FOTO[2] (bentuk: slide 2) | ${s2Text} // Sumber: ${mediaLine}`,
+            s3Line,
+            `S4 | FOTO[${fotoCount === 3 ? 2 : 3}] | ${s4Text}`,
+            `S5 | FOTO[${fotoCount}] | ${s5Text}`,
+            "CAPTION:",
+            capStr,
+            "",
+            `HASHTAG: ${hashLine}`,
+            fotoDesc,
+            "VERIFIKASI TERBUKA: tidak ada",
+            "### KLAIM",
+            `- Ringkasan fakta utama | ${(sents[0] || kartuJudul).slice(0, 120)} | ${mediaLine}`,
+            "### CATATAN",
+            `Disusun otomatis sesuai profil ${akunId} (${prof.grup}, Format ${prof.format}, plafon ${prof.plafon} karakter). Untuk hasil narasi AI penuh, masukkan Gemini API Key di tombol setting (⚙) pojok kanan atas.`
+          ].join("\n");
+
+          if (opts.onText) opts.onText({ text });
+          return { text, modelApplied: "built-in-lokal (isi Gemini API Key di ⚙ untuk AI penuh)" };
+        };
+      }
       if (name === "db") return {
         collection: (col) => ({
           orderBy: () => ({ limit: () => ({ onSnapshot: (cb) => { fetch("./api/runs.json").then(r => r.json()).then(list => cb({ docs: list.map(item => ({ id: item.id, data: () => item })) })).catch(() => cb({ docs: [] })); return () => {}; } }) }),
@@ -124,6 +303,16 @@ if (!(window.claude && window.claude.use)) {
    <div class="mut" style="font-size:13px;">Otomatis memakai karakter, nada, aturan BLOK, format caption, dan hashtag masing-masing akun.</div>
   </div>
   <button type="button" class="ghost" id="closeDlgPrompt">Tutup</button>
+ </div>
+  <div style="background:var(--pan);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:14px;display:grid;gap:8px;">
+  <div style="font-weight:600;font-size:13.5px;">🔑 AI Susun Naskah Langsung di Web (Opsional · Gemini API Key)</div>
+  <div class="mut" style="font-size:12px;">Tanpa API Key, tombol <b>Susun naskah</b> tetap jalan pakai generator bawaan. Masukkan Gemini API Key (tersimpan di browser Anda saja) agar <b>Susun naskah</b> &amp; <b>Revisi</b> memakai AI penuh sesuai karakter 15 akun.</div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+   <input id="geminiKeyInp" type="password" placeholder="AIzaSy... (opsional)" style="flex:1;min-width:200px;min-height:38px;font-size:13.5px;" />
+   <button type="button" class="red" id="saveGeminiKey" style="min-height:38px;">Simpan Key</button>
+   <button type="button" class="ghost" id="clearGeminiKey" style="min-height:38px;">Hapus</button>
+  </div>
+  <div id="geminiKeyStatus" class="mut" style="font-size:12px;"></div>
  </div>
  <div style="display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin-bottom:10px;">
   <label class="f" style="flex:1;min-width:200px;">Pilih Akun<select id="promptAkunSel"></select></label>
@@ -539,7 +728,12 @@ function alertBox(t){$("#who").textContent=t}
   ta.value=buildPrompt(it,kk);
   msgEl.textContent="";
  };
- btn.onclick=()=>{sel.value=$("#akun").value||"klipgov";refresh();dlg.showModal()};
+  const gkInp=$("#geminiKeyInp"), gkSt=$("#geminiKeyStatus");
+ const updKeySt=()=>{const k=(localStorage.getItem("mui_gemini_key_v1")||"").trim();if(gkInp)gkInp.value=k;if(gkSt)gkSt.textContent=k?"✓ Gemini API Key aktif — tombol Susun Naskah & Revisi memakai Gemini AI penuh.":"Mode bawaan aktif (tanpa API Key) — tombol Susun Naskah tetap langsung menghasilkan NASKAH v1.";};
+ if($("#saveGeminiKey"))$("#saveGeminiKey").onclick=()=>{localStorage.setItem("mui_gemini_key_v1",(gkInp.value||"").trim());updKeySt()};
+ if($("#clearGeminiKey"))$("#clearGeminiKey").onclick=()=>{localStorage.removeItem("mui_gemini_key_v1");updKeySt()};
+ updKeySt();
+ btn.onclick=()=>{sel.value=$("#akun").value||"klipgov";updKeySt();refresh();dlg.showModal()};
  sel.onchange=refresh;
  $("#closeDlgPrompt").onclick=()=>dlg.close();
  $("#copyDlgPrompt").onclick=()=>{copy(ta.value,`Prompt Susun Naskah v1 (${sel.value}) tersalin.`);msgEl.textContent=`✓ Prompt Susun Naskah v1 untuk ${sel.value} berhasil disalin!`;};

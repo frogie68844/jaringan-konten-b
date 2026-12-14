@@ -108,7 +108,7 @@ RK.register({id:"spillsenayan",name:"spillsenayan",kit:"16h",hashtag:"#spillsena
   types:[["cover","Cover"],["isi1","Isi, band foto 536 px (bentuk slide 2)"],["isi2","Isi, band foto 487 px (bentuk slide 3)"],["blokP","Isi, kartu penanda (blok)"],["blokK","Isi, kartu angka berjajar (blok)"],["blokT","Isi, tahapan bernomor (blok)"]],
   names:{cover:"Cover",isi1:"Isi",isi2:"Isi",blokP:"Kartu penanda",blokK:"Kartu angka",blokT:"Tahapan"},defaults:["cover","isi1","isi2"],closing:[],newIsi:k=>k%2?"isi2":"isi1",
   markHint:"Apit dengan <b>**dua bintang**</b> untuk sorot kuning tebal (temuan dan istilah kunci), dengan <b>***tiga bintang***</b> untuk tebal miring (kalimat yang dikutip tidak langsung). Di judul cover, <b>**dua bintang**</b> jadi bagian berwarna kuning. Baris kosong memisah alinea.",
-  assets:{latar:A.latar,logo:A.logo},fontCss:`@font-face{font-family:${OSB};font-weight:900;src:url(${A.osb}) format('opentype')}@font-face{font-family:${OSI};font-style:italic;font-weight:400;src:url(${A.osi}) format('opentype')}`,
+  assets:{latar:A.latar,logo:A.logo},fontCss:`@font-face{font-family:${OSB};font-weight:900;src:url(${A.osb}) format('woff2')}@font-face{font-family:${OSI};font-style:italic;font-weight:400;src:url(${A.osi}) format('woff2')}`,
   fontLoads:[`900 58px ${OSB}`,`italic 400 24px ${OSI}`],imgs,render,mapAll,
   ui:s=>({text:s.type==="cover"?"Judul cover (bagian kuning diapit **dua bintang**)":"Teks isi",
     t2:/^blok[KT]/.test(s.type)?"Baris sumber atau keterangan di bawah blok (opsional)":null,

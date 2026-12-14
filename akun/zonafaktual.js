@@ -114,7 +114,7 @@ RK.register({id:"zonafaktual",name:"zonafaktual",kit:"16b",hashtag:"#zonafaktual
   types:[["cover","Cover, foto cetak dan coretan"],["atas","Isi, foto setengah atas"],["bawah","Isi, foto setengah bawah"],["penuh","Isi, halaman penuh bergaris (blok)"],["fakta","Riset, FAKTANYA (blok)"],["ngaku","Riset, NGAKU + KATA SAINS (blok)"]],
   names:{cover:"Cover",atas:"Isi atas",bawah:"Isi bawah",penuh:"Halaman penuh",fakta:"Faktanya",ngaku:"Ngaku"},defaults:["cover","atas","bawah"],closing:["ngaku"],newIsi:k=>k%2?"bawah":"atas",
   markHint:"Apit dengan <b>**dua bintang**</b> untuk stabilo limau (angka dan frasa kunci, satu sampai dua per alinea), dengan <b>***tiga bintang***</b> untuk tebal (rincian berderet). Coretan merah hanya di tajuk. Baris kosong memisah alinea.",
-  assets:{logo:A.cover},fontCss:`@font-face{font-family:${F};font-weight:400 800;src:url(${A.bri}) format('woff2')}@font-face{font-family:${C};font-weight:700;src:url(${A.cav}) format('woff')}`,
+  assets:{logo:A.cover},fontCss:`@font-face{font-family:${F};font-weight:400 800;src:url(${A.bri}) format('woff2')}@font-face{font-family:${C};font-weight:700;src:url(${A.cav}) format('woff2')}`,
   fontLoads:[`400 40px ${F}`,`700 40px ${F}`,`800 66px ${F}`,`700 54px ${C}`],imgs,render,mapAll,
   ui:s=>({text:s.type==="cover"?"Judul cover (stabilo pada inti kabar dengan **dua bintang**)":s.type==="fakta"?"Teks pembuka, maksimal 3 baris":s.type==="ngaku"?"Judul slide, misalnya Ngaku aja, **kamu yang mana?**":"Teks isi",
     t2:s.type==="cover"?"Coretan tangan merah, maksimal lima kata":s.type==="fakta"?"Tajuk coretan besar (mode RELATE: Relate nggak sih?)":s.type==="ngaku"?null:"Tajuk coretan merah di atas teks (opsional)",

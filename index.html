@@ -389,11 +389,10 @@ async function pilih(id){
 window.addEventListener("hashchange",()=>{const h=location.hash.slice(1);if(AKUN.some(a=>a.id===h))pilih(h)});
 nav();
 {let start=location.hash.slice(1);if(!AKUN.some(a=>a.id===start)){try{start=localStorage.getItem("rakit-akun")}catch{}}if(!AKUN.some(a=>a.id===start))start=AKUN[0].id;pilih(start)}
-}
 
 // ---------- Cari & pasang foto otomatis dari naskah (CORS-safe untuk ekspor PNG/ZIP) ----------
 (function initAutoFoto(){
- const btn=$("#autoFoto"), msg=$("#autoFotoMsg");
+ const btn=$("autoFoto"), msg=$("autoFotoMsg");
  if(!btn)return;
 
  const loadCorsImg=url=>new Promise(res=>{
@@ -472,7 +471,7 @@ nav();
   if(!slides||!slides.length){if(msg)msg.textContent="Isi slide dari naskah dulu.";return}
   btn.disabled=true;
   if(msg){msg.className="note";msg.textContent="Mencari foto relevan dari naskah…";}
-  const rawN=$("#naskah")?.value||"";
+  const rawN=$("naskah")?.value||"";
   const hints=parseFotoHints(rawN);
   const mJud=rawN.match(/^JUDUL\s*:\s*(.+)$/im);
   const globalTopic=cleanQuery(mJud?mJud[1]:(slides[0]?.judul||slides[0]?.isi||""),"Indonesia");
@@ -483,7 +482,7 @@ nav();
 
   for(let i=0;i<slides.length;i++){
    const s=slides[i];
-   const uCfg=(curA&&curA.ui)?curA.ui(s):{};
+   const uCfg=(ACC&&ACC.ui)?ACC.ui(s):{};
    const isBlok=/^blok/i.test(s.type||"")&&!(uCfg.slots>1)&&uCfg.foto!==true;
    if(isBlok||uCfg.foto===false)continue;
 
@@ -508,7 +507,7 @@ nav();
     if(ok)filled.push(slotsCount>1?`S${i+1}.${k+1}`:`S${i+1}`);
     else failed++;
    }
-   sync();req();
+   sync();draw();
   }
 
   btn.disabled=false;
@@ -523,6 +522,7 @@ nav();
   }
  };
 })();
+}
 </script>
 </body>
 </html>

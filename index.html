@@ -116,7 +116,7 @@ if (!(window.claude && window.claude.use)) {
         <label class="f">Tempel blok NASKAH FINAL dari chat susun-narasi
           <textarea id="naskah" rows="6" placeholder="NASKAH v1&#10;AKUN: ...&#10;S1 | FOTO[1] | Judul ...&#10;S2 | FOTO[2] | Teks ...&#10;CAPTION:&#10;...&#10;HASHTAG: ..."></textarea>
         </label>
-        <div class="row"><button class="pri" id="parse">Isi slide dari naskah</button></div><div class="row"><button id="autoFoto" style="border-color:var(--yel);color:var(--yel)">Cari &amp; pasang foto otomatis</button></div><p class="note" id="autoFotoMsg"></p>
+        <div class="row"><button class="pri" id="parse">Isi slide dari naskah</button></div>
         <p class="note" id="pnote"></p>
       </div>
 
@@ -389,139 +389,6 @@ async function pilih(id){
 window.addEventListener("hashchange",()=>{const h=location.hash.slice(1);if(AKUN.some(a=>a.id===h))pilih(h)});
 nav();
 {let start=location.hash.slice(1);if(!AKUN.some(a=>a.id===start)){try{start=localStorage.getItem("rakit-akun")}catch{}}if(!AKUN.some(a=>a.id===start))start=AKUN[0].id;pilih(start)}
-
-// ---------- Cari & pasang foto otomatis dari naskah (CORS-safe untuk ekspor PNG/ZIP) ----------
-(function initAutoFoto(){
- const btn=$("autoFoto"), msg=$("autoFotoMsg");
- if(!btn)return;
-
- const loadCorsImg=url=>new Promise(res=>{
-  if(!url)return res(null);
-  const i=new Image();
-  i.crossOrigin="anonymous";
-  i.onload=()=>res(i.naturalWidth>=300?i:null);
-  i.onerror=()=>res(null);
-  i.src=url;
- });
-
- const STOP=new Set(["yang","dari","untuk","dengan","akan","pada","oleh","dalam","jadi","bisa","atau","atas","juga","lebih","saat","tahun","ini","itu","dan","di","ke","sebagai","agar","hingga","sampai","sudah","belum","masih","para","tentang","melalui","bahwa","karena","sebut","ungkap","target","mulai","baru","utama","foto","slide","lanskap","potret","persegi","penuh","dibutuhkan","relevan","terkait","suasana","kegiatan","peristiwa"]);
-
- function cleanQuery(raw, fallback){
-  const t=(raw||"").replace(/\*\*|\*\*\*/g,"").replace(/\[[^\]]+\]/g," ").replace(/[^\p{L}\p{N}\s-]/gu," ").trim();
-  const words=t.split(/\s+/).filter(w=>w.length>2&&!STOP.has(w.toLowerCase()));
-  return (words.slice(0,5).join(" ")||fallback||"Indonesia").trim();
- }
-
- function parseFotoHints(rawNaskah){
-  const hints={};
-  const m=(rawNaskah||"").match(/^FOTO\s*:\s*(.+)$/im);
-  if(!m)return hints;
-  const parts=m[1].replace(/^[^→>]*[→>]\s*/,"").split(/\s*;\s*/);
-  for(const p of parts){
-   const sm=p.match(/S(\d+)\s*[,:\-]\s*(.+)$/i);
-   if(sm)hints[parseInt(sm[1],10)]=sm[2].trim();
-  }
-  return hints;
- }
-
- async function fetchWikiImages(lang, query){
-  try{
-   const u=`https://${lang}.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(query)}&gsrlimit=6&prop=pageimages&pithumbsize=1200&format=json&origin=*`;
-   const r=await fetch(u);if(!r.ok)return[];
-   const d=await r.json();
-   const pages=Object.values(d?.query?.pages||{});
-   pages.sort((a,b)=>(a.index||99)-(b.index||99));
-   return pages.map(p=>p?.thumbnail?.source).filter(x=>x&&!/\.svg/i.test(x)&&!/logo|flag_of|coat_of_arms|map|icon/i.test(x));
-  }catch{return[]}
- }
-
- async function fetchCommonsImages(query){
-  try{
-   const u=`https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrsearch=${encodeURIComponent(query)}&gsrlimit=8&prop=imageinfo&iiprop=url|mime|size&iiurlwidth=1280&format=json&origin=*`;
-   const r=await fetch(u);if(!r.ok)return[];
-   const d=await r.json();
-   const pages=Object.values(d?.query?.pages||{});
-   const out=[];
-   for(const p of pages){
-    const ii=p?.imageinfo?.[0];
-    if(!ii||!/image\/(jpeg|png|webp)/i.test(ii.mime||""))continue;
-    if((ii.width||0)<500||(ii.height||0)<350)continue;
-    if(/logo|icon|symbol|seal|emblem|map|chart|diagram/i.test(p.title||""))continue;
-    out.push(ii.thumburl||ii.url);
-   }
-   return out;
-  }catch{return[]}
- }
-
- async function findCandidates(query, globalFallback){
-  const qs=[query];
-  const shortQ=query.split(/\s+/).slice(0,2).join(" ");
-  if(shortQ&&shortQ!==query)qs.push(shortQ);
-  if(globalFallback&&globalFallback!==query)qs.push(globalFallback);
-  const urls=[];
-  for(const q of qs){
-   const [idW,enW,cm]=await Promise.all([fetchWikiImages("id",q),fetchWikiImages("en",q),fetchCommonsImages(q)]);
-   for(const u of [...idW,...cm,...enW])if(u&&!urls.includes(u))urls.push(u);
-   if(urls.length>=5)break;
-  }
-  return urls;
- }
-
- btn.onclick=async()=>{
-  if(!slides||!slides.length){if(msg)msg.textContent="Isi slide dari naskah dulu.";return}
-  btn.disabled=true;
-  if(msg){msg.className="note";msg.textContent="Mencari foto relevan dari naskah…";}
-  const rawN=$("naskah")?.value||"";
-  const hints=parseFotoHints(rawN);
-  const mJud=rawN.match(/^JUDUL\s*:\s*(.+)$/im);
-  const globalTopic=cleanQuery(mJud?mJud[1]:(slides[0]?.judul||slides[0]?.isi||""),"Indonesia");
-
-  const used=new Set();
-  const filled=[];
-  let failed=0;
-
-  for(let i=0;i<slides.length;i++){
-   const s=slides[i];
-   const uCfg=(ACC&&ACC.ui)?ACC.ui(s):{};
-   const isBlok=/^blok/i.test(s.type||"")&&!(uCfg.slots>1)&&uCfg.foto!==true;
-   if(isBlok||uCfg.foto===false)continue;
-
-   const slotsCount=Math.max(1,uCfg.slots||1);
-   const rawHint=hints[i+1]||s.nama||s.judul||s.isi||globalTopic;
-   const q=cleanQuery(rawHint,globalTopic);
-   if(msg)msg.textContent=`Mencari foto Slide ${i+1} (${q})…`;
-
-   const cands=await findCandidates(q,globalTopic);
-   for(let k=0;k<slotsCount;k++){
-    let ok=false;
-    for(const u of cands){
-     if(used.has(u))continue;
-     const im=await loadCorsImg(u);
-     if(im){
-      used.add(u);
-      if(k===0){s.photo=im;s.src=u;s.zoom=1;s.px=0;s.py=0;}
-      else{s.more=s.more||[];s.more[k-1]={photo:im,src:u,zoom:1,px:0,py:0,fit:false};}
-      ok=true;break;
-     }
-    }
-    if(ok)filled.push(slotsCount>1?`S${i+1}.${k+1}`:`S${i+1}`);
-    else failed++;
-   }
-   sync();draw();
-  }
-
-  btn.disabled=false;
-  if(msg){
-   if(filled.length){
-    msg.className="note";
-    msg.textContent=`✓ ${filled.length} foto relevan terpasang (${filled.join(", ")}). Atur zoom/geser bila perlu, lalu unduh PNG/ZIP.`;
-   }else{
-    msg.className="note err";
-    msg.textContent="Belum menemukan foto otomatis untuk kata kunci naskah ini. Unggah foto manual di panel Foto.";
-   }
-  }
- };
-})();
 }
 </script>
 </body>

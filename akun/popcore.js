@@ -63,6 +63,53 @@ function render(ctx,s,i){
     kop(ctx);if(bulat)ctx.drawImage(bulat,928.22,23.67,127.42,128.65);trio(ctx,s,212.01,483.74,items(s));const lim=bawah(ctx,s)-24;isi(ctx,s,753.76,lim);
   }else if(s.type==="tutup"){ // penutup: tiga foto di atas, rangkuman dan ajakan di bawah
     kop(ctx);trio(ctx,s,183.31,522.68,items(s));isi(ctx,s,753.76,1300);
+  }else if(s.type==="blokGaris"){ // garis waktu (referensi slide 3/5 popcore.id)
+    kop(ctx);if(bulat)ctx.drawImage(bulat,928.22,23.67,127.42,128.65);
+    const r=isi(ctx,s,230,360);
+    const it=items(s).slice(0,5),bx=55.54,bw=968.93,top=Math.max(r.bottom+42,355);
+    if(!it.length)s.warn.push(["x","Isi garis waktu masih kosong (format: Nov 2025: keterangan)"]);
+    // Measure total height first
+    const rows=it.map((t,k)=>{const m=t.match(/^([^:]{1,22}):\s*(.*)$/);const dt=m?plain(m[1]):"",kt=m?m[2]:t;const KL=layout(ctx,kt,600,32,400,F);return{dt,KL,h:Math.max(74,KL.lines.length*42+36)}});
+    const boxH=Math.min(1260-top,48+rows.reduce((a,b)=>a+b.h,0)+20);
+    ctx.fillStyle="rgba(255,255,255,.03)";ctx.fillRect(bx,top,bw,boxH);
+    ctx.strokeStyle="rgba(212,255,0,.55)";ctx.lineWidth=2;ctx.strokeRect(bx,top,bw,boxH);
+    const lineX=bx+270;
+    if(rows.length>1){
+      const y0=top+56, yLast=top+56+rows.slice(0,-1).reduce((a,b)=>a+b.h,0);
+      ctx.strokeStyle="rgba(212,255,0,.75)";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(lineX,y0);ctx.lineTo(lineX,yLast);ctx.stroke();
+    }
+    let cy=top+40;
+    rows.forEach((rw,k)=>{
+      const isLast=k===rows.length-1;
+      one(ctx,rw.dt,bx+24,cy,44,30,700,isLast?LIME:"#FFFFFF",F,-0.4,"right",216);
+      ctx.fillStyle=isLast?LIME:"#FFFFFF";ctx.beginPath();ctx.arc(lineX,cy+18,13,0,Math.PI*2);ctx.fill();
+      drawL(ctx,rw.KL,lineX+42,cy,42,32,F,TXT);
+      cy+=rw.h;
+    });
+    if(it.length)s.warn.push(["",`${it.length} titik garis waktu`]);
+  }else if(s.type==="blokDua"){ // dua kolom perbandingan (referensi slide 4/5 popcore.id)
+    kop(ctx);if(bulat)ctx.drawImage(bulat,928.22,23.67,127.42,128.65);
+    const r=isi(ctx,s,225,580);
+    const cols=(s.blok||"").split(/\n\s*\n/).map(c=>c.split(/\n+/).map(v=>v.trim()).filter(Boolean)).filter(c=>c.length);
+    const top=Math.max(r.bottom+54,540),cw=468,gap=32,ch=Math.min(680,1260-top);
+    if(!cols.length)s.warn.push(["x","Isi dua kolom kosong (pisah 2 kolom dengan 1 baris kosong; baris 1 = judul kolom)"]);
+    [0,1].forEach(ci=>{
+      const x=55.54+ci*(cw+gap), lines=cols[ci]||[];
+      ctx.fillStyle="rgba(255,255,255,.03)";ctx.fillRect(x,top,cw,ch);
+      ctx.strokeStyle=ci===0?"rgba(212,255,0,.6)":"rgba(255,255,255,.28)";ctx.lineWidth=2;ctx.strokeRect(x,top,cw,ch);
+      if(!lines.length)return;
+      const hdr=lines[0];
+      one(ctx,plain(hdr),x+28,top+34,44,31,700,ci===0?LIME:"#FFFFFF",F,-0.4);
+      let cy=top+106;
+      lines.slice(1).forEach(b=>{
+        const cleanB=b.replace(/^[-•▪]\s*/,"");
+        ctx.fillStyle=ci===0?LIME:"#FFFFFF";ctx.fillRect(x+28,cy+13,10,10);
+        const BL=layout(ctx,cleanB,cw-78,28,400,F);
+        drawL(ctx,BL,x+52,cy,38,28,F,TXT);
+        cy+=BL.lines.length*38+22;
+      });
+    });
+    if(cols.length)s.warn.push(["",`${cols.length} kolom perbandingan`]);
   }else{ // kartu tanggal dua kolom
     kop(ctx);const r=isi(ctx,s,229.26,760);const it=items(s).slice(0,2),cw=460,top=Math.max(r.bottom+70,640);
     if(!it.length)s.warn.push(["x","Isi kartu tanggal masih kosong"]);
@@ -81,7 +128,7 @@ function mapAll(sl,meta,fotos){
     const era=take(/^Era\s*:\s*/i),lbl=take(/^Topik\s*:\s*/i),sub=take(/^Subjudul\s*:\s*/i);
     if(i===0){const t=(!segs.length||/^\[judul\]$/i.test(segs[0]))?(meta.JUDUL||""):segs.join(" ");const s=mk("cover",plain(t));s.text2=[lbl||tipe,sub].filter(Boolean).join(" / ");return s}
     let type;
-    if(p.blok)type=/tiga|trio|berjajar/.test(p.blok)?(p.last?"tutup":"trio"):/tanggal/.test(p.blok)?"blokTgl":"trio";
+    if(p.blok)type=/tiga|trio|berjajar/.test(p.blok)?(p.last?"tutup":"trio"):/garis|waktu|timeline/.test(p.blok)?"blokGaris":/dua|kolom|banding/.test(p.blok)?"blokDua":/tanggal/.test(p.blok)?"blokTgl":"trio";
     else if(/tiga foto/.test(p.note))type=p.last?"tutup":"trio";
     else if(/slide 4|foto bawah/.test(p.note))type="isiB";
     else if(/slide 2|foto atas/.test(p.note))type="isiA";
@@ -92,14 +139,14 @@ function mapAll(sl,meta,fotos){
     else if(p.fld.sumber)s.jab=p.fld.sumber;
     return s})}
 RK.register({id:"popcore",name:"popcore",kit:"16l",hashtag:"#popcore",format:"A",fam:F,metrics:{asc:.95,cont:1.25},accent:LIME,accent2:HIJ2,
-  types:[["cover","Cover"],["isiA","Isi, foto besar di atas (bentuk slide 2)"],["isiB","Isi, teks atas foto besar bawah (bentuk slide 4)"],["trio","Isi, tiga foto berjajar (blok)"],["blokTgl","Isi, kartu tanggal dua kolom (blok)"],["tutup","Penutup, tiga foto dan rangkuman"]],
-  names:{cover:"Cover",isiA:"Isi",isiB:"Isi",trio:"Tiga foto",blokTgl:"Kartu tanggal",tutup:"Penutup"},defaults:["cover","isiA","trio","isiB","tutup"],closing:["tutup"],newIsi:k=>k%2?"isiB":"isiA",
+  types:[["cover","Cover"],["isiA","Isi, foto besar di atas (bentuk slide 2)"],["isiB","Isi, teks atas foto besar bawah (bentuk slide 4)"],["trio","Isi, tiga foto berjajar (blok)"],["blokGaris","Isi, garis waktu (blok)"],["blokDua","Isi, dua kolom perbandingan (blok)"],["blokTgl","Isi, kartu tanggal dua kolom (blok)"],["tutup","Penutup, tiga foto dan rangkuman"]],
+  names:{cover:"Cover",isiA:"Isi",isiB:"Isi",trio:"Tiga foto",blokGaris:"Garis waktu",blokDua:"Dua kolom",blokTgl:"Kartu tanggal",tutup:"Penutup"},defaults:["cover","isiA","trio","isiB","tutup"],closing:["tutup"],newIsi:k=>k%2?"isiB":"isiA",
   markHint:"Apit dengan <b>**dua bintang**</b> untuk sorot hijau stabilo, dengan <b>***tiga bintang***</b> untuk tebal miring putih. Satu sampai dua per alinea. Baris kosong memisah alinea.",
   assets:{latar:A.latar},fontCss:`@font-face{font-family:${F};font-weight:400;src:url(${A.o4}) format('opentype')}@font-face{font-family:${F};font-weight:400;font-style:italic;src:url(${A.o4i}) format('opentype')}@font-face{font-family:${F};font-weight:700;src:url(${A.o7}) format('opentype')}@font-face{font-family:${F};font-weight:700;font-style:italic;src:url(${A.o7i}) format('opentype')}@font-face{font-family:${F};font-weight:900;src:url(${A.o9}) format('opentype')}@font-face{font-family:${G};font-weight:700;src:url(${A.g7})}`,
   fontLoads:[`400 38px ${F}`,`700 38px ${F}`,`italic 700 38px ${F}`,`900 56px ${F}`,`700 30px ${G}`],imgs,render,mapAll,
   ui:s=>({text:s.type==="cover"?"Judul cover":"Teks isi",
     t2:s.type==="cover"?"Label topik di bilah hijau / subjudul (pisah garis miring, subjudul opsional)":/^(isiA|isiB|trio)$/.test(s.type)?"Label era atau babak di kiri bawah (opsional, kalau tidak ada kredit)":null,
-    blok:/^(trio|tutup)$/.test(s.type)?"Nama di pita bawah tiap foto, satu per baris, urut kiri ke kanan (opsional)":s.type==="blokTgl"?"Dua baris: tanggal: keterangan, contoh: 12 Des: Tayang di bioskop":null,
+    blok:/^(trio|tutup)$/.test(s.type)?"Nama di pita bawah tiap foto, satu per baris, urut kiri ke kanan (opsional)":s.type==="blokGaris"?"Satu titik per baris (tanggal: keterangan), contoh: Nov 2025: Kejadian awal":s.type==="blokDua"?"Dua kolom dipisah baris kosong; baris pertama tiap kolom adalah judul kolom":s.type==="blokTgl"?"Dua baris: tanggal: keterangan, contoh: 12 Des: Tayang di bioskop":null,
     lbl:/^(isiA|isiB|trio)$/.test(s.type)?["Kredit, nama tokoh atau band (opsional)","Keterangan singkat sumbernya"]:null,
-    slots:/^(trio|tutup)$/.test(s.type)?3:1,slotNames:["kiri","tengah","kanan"],file:s.type!=="blokTgl"}),tcase:null});
+    slots:/^(trio|tutup)$/.test(s.type)?3:1,slotNames:["kiri","tengah","kanan"],file:!/^blok/.test(s.type)}),tcase:null});
 })();

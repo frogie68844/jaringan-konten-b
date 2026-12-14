@@ -1,0 +1,48 @@
+name: Auto Update Run Ide Harian (Papan Ide)
+
+on:
+  schedule:
+    # 08:00 WIB (01:00 UTC) - Run Pagi
+    - cron: '0 1 * * *'
+    # 13:00 WIB (06:00 UTC) - Run Siang
+    - cron: '0 6 * * *'
+    # 17:30 WIB (10:30 UTC) - Run Sore
+    - cron: '30 10 * * *'
+  workflow_dispatch:
+    inputs:
+      sesi:
+        description: 'Sesi run (auto, pagi, siang, sore)'
+        required: false
+        default: 'auto'
+
+permissions:
+  contents: write
+
+jobs:
+  update-runs:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Fetch fresh daily news & update runs.json
+        run: |
+          SESI="${{ github.event.inputs.sesi || 'auto' }}"
+          python3 .github/scripts/fetch_daily_run.py --runs-json papan-ide/api/runs.json --sesi "$SESI"
+
+      - name: Commit & push updated runs.json
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add papan-ide/api/runs.json
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+          else
+            git commit -m "Auto update run ide harian ($(date -u +'%Y-%m-%d %H:%M UTC'))"
+            git push
+          fi

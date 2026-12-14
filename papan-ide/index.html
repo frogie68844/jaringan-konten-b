@@ -104,7 +104,7 @@ if (!(window.claude && window.claude.use)) {
  <div class="sp"></div>
  <label class="f">Saya mengerjakan akun<select id="akun"></select></label>
  <label class="f">Run<select id="run"><option>Memuat…</option></select></label>
- <button class="ghost" id="baru">Butir sendiri</button><a id="rakitLink" href="../#klipgov" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;min-height:42px;padding:8px 14px;border-radius:6px;border:1px solid var(--red);background:var(--red);color:#fff;font-weight:500;text-decoration:none">Rakit Carousel ↗</a>
+ <button class="ghost" id="btnPromptAll" style="border-color:var(--sl);color:var(--sl);font-weight:600">Prompt Susun Naskah v1 (15 Akun)</button><button class="ghost" id="baru">Butir sendiri</button><a id="rakitLink" href="../#klipgov" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;min-height:42px;padding:8px 14px;border-radius:6px;border:1px solid var(--red);background:var(--red);color:#fff;font-weight:500;text-decoration:none">Rakit Carousel ↗</a>
 </header>
 <div class="wrap">
  <aside class="list"><div class="chips" id="grup"></div><div class="chips" id="stf"></div><div id="items"><div class="empty">Memuat butir…</div></div></aside>
@@ -117,6 +117,22 @@ if (!(window.claude && window.claude.use)) {
  <label class="f">Catatan (opsional)<input id="bc"></label><br>
  <div class="row"><button type="submit" value="ok">Buat dan ambil untuk akun saya</button><button class="ghost" value="x" formnovalidate>Batal</button></div>
 </form></dialog>
+<dialog id="dlgPrompt" style="max-width:760px;width:94vw;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);padding:20px;">
+ <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;flex-wrap:wrap;">
+  <div>
+   <h2 style="margin:0;font-size:20px;">Prompt Susun Naskah v1 (15 Akun)</h2>
+   <div class="mut" style="font-size:13px;">Otomatis memakai karakter, nada, aturan BLOK, format caption, dan hashtag masing-masing akun.</div>
+  </div>
+  <button type="button" class="ghost" id="closeDlgPrompt">Tutup</button>
+ </div>
+ <div style="display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin-bottom:10px;">
+  <label class="f" style="flex:1;min-width:200px;">Pilih Akun<select id="promptAkunSel"></select></label>
+  <button type="button" class="red" id="copyDlgPrompt">Salin Prompt Lengkap</button>
+ </div>
+ <div id="promptAkunMeta" class="mut" style="font-size:12.5px;margin-bottom:8px;"></div>
+ <textarea id="promptDlgTa" rows="16" readonly style="font-family:Consolas,monospace;font-size:12.5px;line-height:1.45;"></textarea>
+ <div id="promptDlgMsg" class="mut" style="font-size:13px;margin-top:6px;min-height:1.2em;"></div>
+</dialog>
 <script>
 // Aturan yang ditanam ke prompt. Sumber: project instructions v4.5, skill susun-narasi-carousel,
 // claude/rakit-carousel-jaringan.md. Perbarui berkas ini kalau master prompt naik versi.
@@ -459,7 +475,7 @@ function openItem(id){const it=findIt(id);if(!it)return;if(msgFor!==id)msg="";cu
  if(s==="baru"){const ok=A[akun]&&(!fG||true);
   d.append(el("div",{cls:"step"},"Langkah 2 · Ambil"),el("p",{},`Butir ini akan dikunci untuk ${akun} atas namamu.`),
    el("button",{cls:"red",disabled:!db||!me,on:{click:()=>save(id,{status:"diambil",akun,pj:me,run:it.run,grup:it.grup,no:it.no||0,judul:it.judul}).then(()=>openItem(id))}},`Ambil untuk ${akun}`));
-  if(!me)d.append(el("p",{cls:"mut"},"Masuk ke akun Claude dulu supaya bisa mengambil butir."));return}
+  if(!me)d.append(el("p",{cls:"mut"},"Masuk ke akun Claude dulu supaya bisa mengambil butir."));const prBaru=buildPrompt(it,{akun,bahan:""});const taBaru=el("textarea",{rows:9,readonly:true,style:"font-family:Consolas,monospace;font-size:12px;"},prBaru);d.append(el("div",{cls:"step"},`Prompt Susun Naskah v1 (${akun})`),el("p",{cls:"mut"},`Prompt lengkap sesuai karakter akun ${akun} (format caption ${A[akun].format}, plafon judul ${A[akun].plafon} karakter, hashtag ${A[akun].tag}).`),el("div",{cls:"row",style:"margin-bottom:8px"},el("button",{cls:"ghost",on:{click:()=>copy(prBaru,`Prompt Susun Naskah v1 (${akun}) tersalin.`)}},`Salin Prompt ${akun}`)),taBaru);return}
  if(!mine)d.append(el("div",{cls:"note"},`Butir ini sedang dikerjakan ${nm(k.pj)}. Kamu bisa membaca, tapi sebaiknya tidak mengubah.`));
  const a=A[k.akun];
  // bahan
@@ -485,7 +501,7 @@ function openItem(id){const it=findIt(id);if(!it)return;if(msgFor!==id)msg="";cu
   $("#fbk").replaceChildren(box)};
  d.append(el("div",{cls:"step"},"Langkah 4 · Naskah"),
   el("div",{cls:"row"},el("button",{cls:"red",disabled:!db,on:{click:()=>run()}},k.keluaran?"Susun ulang dari awal":"Susun naskah"),el("button",{cls:"ghost",on:{click:()=>{const kk=kerja[id]||k;const pr=buildPrompt(it,Object.assign({},kk,{bahan:ta.value}));copy(pr,"Prompt susun naskah tersalin & ditampilkan di bawah.");const taP=el("textarea",{rows:10,readonly:true},pr);$("#fbk")?.replaceChildren(el("div",{cls:"note"},el("b",{},"Prompt Susun Naskah (siap tempel ke Antigravity / AI lain):"),taP))}}},"Lihat & Salin Prompt Susun Naskah")),
-  el("div",{id:"fbk"}),out,
+  el("div",{id:"fbk"}),(()=>{const livePr=el("textarea",{rows:8,readonly:true,style:"font-family:Consolas,monospace;font-size:12px;margin:6px 0 10px;"},buildPrompt(it,Object.assign({},k,{bahan:ta.value})));ta.addEventListener("input",()=>{livePr.value=buildPrompt(it,Object.assign({},kerja[id]||k,{bahan:ta.value}))});return el("div",{},el("div",{cls:"mut",style:"font-size:12.5px;margin-top:6px;font-weight:600;"},`Prompt Susun Naskah v1 (${k.akun}) — otomatis ikut isi Bahan sumber di atas:`),livePr)})(),out,
   el("div",{cls:"row",style:"margin-top:8px"},el("button",{cls:"ghost",on:{click:async()=>{if(!out.value.trim())return;const kk=kerja[id];await save(id,{keluaran:out.value,naskah:ambilNaskah(out.value),status:kk.status==="diambil"?"naskah":kk.status,pakai:[...(kk.pakai||[]),{u:me,t:Date.now(),jenis:"tempel",cara:"ai lain",outC:[...out.value].length}]});openItem(id)}}},"Pakai hasil ini"),
    k.keluaran?rev:null,k.keluaran?el("button",{cls:"ghost",on:{click:()=>rev.value.trim()&&run(rev.value.trim())}},"Revisi"):null));
  if(k.keluaran){const n=k.naskah||ambilNaskah(k.keluaran),cek=periksa(n,k.akun),red=cek.some(c=>c[0]==="e");
@@ -511,6 +527,23 @@ $("#fb").addEventListener("submit",async e=>{if(e.submitter&&e.submitter.value!=
  await save(id,{sendiri:true,id,run:"__sendiri",grup:A[akun].grup.toUpperCase(),judul:$("#bj").value.trim(),sumber:$("#bs").value.trim(),catatan:$("#bc").value.trim(),status:"diambil",akun,pj:me});
  $("#fb").reset();runChosen=true;$("#run").value="__sendiri";renderList();openItem(id)});
 function alertBox(t){$("#who").textContent=t}
+(function initPromptModal(){
+ const btn=$("#btnPromptAll"), dlg=$("#dlgPrompt"), sel=$("#promptAkunSel"), ta=$("#promptDlgTa"), meta=$("#promptAkunMeta"), msgEl=$("#promptDlgMsg");
+ if(!btn||!dlg||!sel)return;
+ Object.keys(A).forEach(id=>{const a=A[id];sel.append(el("option",{value:id},`${id} (${a.grup})`))});
+ const refresh=()=>{
+  const ak=sel.value||$("#akun").value||"klipgov", a=A[ak];
+  meta.textContent=`Grup: ${a.grup} · Format caption: ${a.format} · Plafon judul: ${a.plafon} karakter · Hashtag pertama: ${a.tag} · BLOK: ${(a.blok&&a.blok.length)?a.blok.join(", "):"tanpa BLOK"}`;
+  const it=cur||{sendiri:true,judul:"[tempel judul berita di sini]",sumber:"[nama media & tanggal]",catatan:""};
+  const kk=cur&&kerja[cur.id]?Object.assign({},kerja[cur.id],{akun:ak}):{akun:ak,bahan:""};
+  ta.value=buildPrompt(it,kk);
+  msgEl.textContent="";
+ };
+ btn.onclick=()=>{sel.value=$("#akun").value||"klipgov";refresh();dlg.showModal()};
+ sel.onchange=refresh;
+ $("#closeDlgPrompt").onclick=()=>dlg.close();
+ $("#copyDlgPrompt").onclick=()=>{copy(ta.value,`Prompt Susun Naskah v1 (${sel.value}) tersalin.`);msgEl.textContent=`✓ Prompt Susun Naskah v1 untuk ${sel.value} berhasil disalin!`;};
+})();
 
 // ---------- mulai ----------
 let runChosen=false;

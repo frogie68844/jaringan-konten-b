@@ -112,10 +112,10 @@ if (!(window.claude && window.claude.use)) {
 
           // 2) Built-in smart 15-account NASKAH v1 generator (zero-config, works offline/online)
           const clean = s => (s || "").replace(/\u2014/g, ", ").replace(/\u2013/g, "-").replace(/\s+/g, " ").trim();
-          const mAkun = promptText.match(/^AKUN:\s*([^\s(]+)/m);
+          const mAkun = promptText.match(/^AKUN:\s*(?!\[)([^\s(]+)/m);
           const akunId = mAkun ? mAkun[1].trim() : "klipgov";
           const prof = (window.ATURAN && window.ATURAN.akun && window.ATURAN.akun[akunId]) || { grup: "Eksekutif", tag: "#klipgov", format: "A", plafon: 90, blok: ["kartu angka"], formula: "Resmi/Kepastian" };
-          const mTgl = promptText.match(/^TANGGAL:\s*(.+)$/m);
+          const mTgl = promptText.match(/^TANGGAL:\s*(?!\[)(.+)$/m);
           const tglStr = mTgl ? mTgl[1].trim() : new Date().toISOString().slice(0, 10);
           const mKartu = promptText.match(/^KARTU\n([^\n]+)/m);
           const kartuRaw = mKartu ? mKartu[1].trim() : "";

@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rakit Carousel Jaringan</title>
+<link rel="stylesheet" href="./fonts.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Montserrat:ital,wght@0,400;0,500;0,600;0,700;1,700&family=Poppins:ital,wght@0,400;0,500;0,700;1,400;1,700&display=swap">
+<style>
+/*
+VOICE: satu meja montase untuk semua akun jaringan, lugas dan cepat.
+IDEA: meja tata letak redaksi dengan laci per akun.
+PICTURE: slide yang sedang dikerjakan, besar, persis seperti hasil unduhan.
+COLOUR and TYPE: abu gelap netral, aksen berganti mengikuti akun; Inter untuk alat.
+LAYOUT: pilihan akun di atas, pratinjau kiri lengket, panel kanan; bertumpuk di bawah 900px.
+*/
+:root{--bg:#0E1016;--panel:#181B24;--line:#2C3140;--ink:#F2F3F7;--mut:#A3A8B8;--yel:#FFCC00;--red:#FF3131;--org:#FF914D;--ok:#5BD08A;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif}
+[hidden]{display:none!important}
+.wrap{max-width:1240px;margin:0 auto;padding:24px max(16px,3vw) 48px}
+h1{font:800 clamp(26px,3.4vw,36px)/1.05 Inter,sans-serif;margin:0 0 6px;letter-spacing:-.02em}
+h1 b{background:linear-gradient(90deg,var(--yel),var(--red));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lede{color:var(--mut);margin:0 0 20px;max-width:72ch}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);gap:22px;align-items:start}
+.view{position:sticky;top:12px;display:grid;gap:12px}
+.big{background:#0C0C0D;border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;justify-content:center}
+.big canvas{height:min(70vh,700px);width:auto;max-width:100%;border-radius:4px;cursor:grab;touch-action:none;display:block}
+.big.drag{outline:2px dashed var(--yel);outline-offset:-6px}
+.strip{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 8px;scroll-snap-type:x mandatory}
+.th{flex:none;scroll-snap-align:start;display:grid;gap:4px;justify-items:center;background:none;border:2px solid transparent;border-radius:8px;padding:4px;cursor:pointer;color:var(--mut);font:600 12px Inter}
+.th canvas{width:104px;height:130px;border-radius:3px;display:block}
+.th[aria-current=true]{border-color:var(--yel);color:var(--ink)}
+.th .bad{color:var(--red)}
+.add{flex:none;width:116px;border:2px dashed var(--line);border-radius:8px;background:none;color:var(--mut);font:700 13px Inter;cursor:pointer}
+.ctrl{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:16px}
+.sec{display:grid;gap:10px;border-top:1px solid var(--line);padding-top:14px}
+.sec:first-child{border:0;padding:0}
+.h{font:800 12px/1 Inter;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin:0;display:flex;justify-content:space-between;gap:8px}
+.h span{letter-spacing:0;text-transform:none;font-weight:600}
+label.f{display:grid;gap:5px;font:600 12.5px Inter;color:var(--mut)}
+textarea,input[type=text],select{font:500 16px/1.45 Inter,sans-serif;background:#111113;color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:9px 11px;width:100%}
+textarea{resize:vertical;min-height:96px}
+.hint{font-size:12.5px;color:var(--mut);margin:0}
+.hint b{color:var(--yel)}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.row>*{flex:1 1 auto}
+button{font:700 14px/1 Inter,sans-serif;min-height:44px;padding:0 14px;border-radius:9px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--mut)}
+button:focus-visible,textarea:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--yel);outline-offset:2px}
+button.pri{background:var(--yel);border-color:var(--yel);color:#141414}
+button.grad{background:var(--red);border:0;color:#fff}
+.acc{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}
+.acc button{min-height:40px;border-radius:999px;font-weight:700}
+.acc button[aria-pressed=true]{background:var(--yel);border-color:var(--yel);color:#111}
+.loading{opacity:.5;pointer-events:none}
+button[disabled]{opacity:.4;cursor:default}
+.rng{display:grid;grid-template-columns:78px 1fr 44px;gap:8px;align-items:center;font:600 12.5px Inter;color:var(--mut)}
+.rng input{accent-color:var(--yel)}
+input[type=file]{font:500 13px Inter;color:var(--mut);width:100%}
+input[type=file]::file-selector-button{font:700 13px Inter;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:9px 12px;margin-right:10px;cursor:pointer}
+.chk{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:13.5px}
+.chk li{display:grid;grid-template-columns:18px 1fr;gap:8px}
+.chk li::before{content:"✓";color:var(--ok);font-weight:800}
+.chk li.w::before{content:"!";color:var(--org)}
+.chk li.x::before{content:"✕";color:var(--red)}
+.note{font-size:13px;color:var(--mut);min-height:1.3em;margin:0}
+.note.err{color:#FF8A8A}
+.cnt{font-variant-numeric:tabular-nums}
+.cnt.over{color:var(--red)}
+@media(max-width:900px){.stage{grid-template-columns:1fr}.view{position:static}.big canvas{height:min(62vh,560px)}}
+</style>
+<script>
+if (!(window.claude && window.claude.use)) {
+  window.claude = {
+    use: async (name) => {
+      if (name === "downloads") {
+        return {
+          save: async ({ filename, data }) => {
+            const blob = data instanceof Blob ? data : new Blob([data]);
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 5000);
+          }
+        };
+      }
+      return null;
+    }
+  };
+}
+</script>
+</head>
+<body>
+<div class="wrap">
+  <h1>Rakit carousel <b id="accName">jaringan</b></h1>
+  <nav class="acc" id="acc" aria-label="Pilih akun"></nav>
+  <p class="lede">Tempel blok NASKAH FINAL, pasang foto tiap slide, lalu unduh PNG 1080 × 1350. Ukuran, font, dan posisi mengikuti kit visual <span id="accKit"></span>. Foto diproses di browser ini dan tidak diunggah ke mana pun.</p>
+
+  <div class="stage" id="stage">
+    <div class="view">
+      <div class="big" id="big"><canvas id="cv" width="1080" height="1350" aria-label="Pratinjau slide terpilih"></canvas></div>
+      <div class="strip" id="strip"></div>
+      <p class="hint">Seret foto ke pratinjau untuk memasangnya di slide terpilih. Geser foto langsung di pratinjau untuk mengatur posisinya.</p>
+    </div>
+
+    <div class="ctrl">
+      <div class="sec">
+        <p class="h">Naskah</p>
+        <label class="f">Tempel blok NASKAH FINAL dari chat susun-narasi
+          <textarea id="naskah" rows="6" placeholder="NASKAH v1&#10;AKUN: ...&#10;S1 | FOTO[1] | Judul ...&#10;S2 | FOTO[2] | Teks ...&#10;CAPTION:&#10;...&#10;HASHTAG: ..."></textarea>
+        </label>
+        <div class="row"><button class="pri" id="parse">Isi slide dari naskah</button></div>
+        <p class="note" id="pnote"></p>
+      </div>
+
+      <div class="sec">
+        <p class="h">Slide <span id="sname"></span></p>
+        <label class="f">Bentuk slide
+          <select id="type"></select>
+        </label>
+        <label class="f" id="lText"><span id="textLabel">Teks</span>
+          <textarea id="text" rows="7"></textarea>
+        </label>
+        <label class="f" id="lBlok"><span id="blokLabel">Isi blok</span>
+          <textarea id="blok" rows="3"></textarea>
+          <span class="hint" id="blokHint"></span>
+        </label>
+        <label class="f" id="lText2"><span id="t2Label"></span>
+          <textarea id="text2" rows="3"></textarea>
+        </label>
+        <p class="hint" id="markHint"></p>
+        <div class="row" id="tcRow"><button id="tcase"></button></div>
+        <div id="lbl" class="row">
+          <label class="f"><span id="namaL">Nama</span><input type="text" id="nama"></label>
+          <label class="f"><span id="jabL">Jabatan</span><input type="text" id="jab"></label>
+        </div>
+        <label class="f" id="lfit"><span><input type="checkbox" id="fit"> Foto utuh tanpa dipotong (untuk foto cutout)</span></label>
+        <div id="ktgl" class="row">
+          <label class="f">Angka tanggal<input type="text" id="tgl" maxlength="2"></label>
+          <label class="f">Bulan dan tahun<input type="text" id="bln"></label>
+          <label class="f" style="flex-basis:100%">Keterangan tanggal<textarea id="ket" rows="2"></textarea></label>
+        </div>
+        <label class="f" id="lsrc"><span id="srcL">Baris sumber</span><input type="text" id="srcl" placeholder="Sumber: nama sumber primer, lembaga, tanggal"></label>
+        <label class="f" id="lslot">Foto ke-<select id="slot"></select></label>
+        <label class="f" id="lfile">Foto<input type="file" id="file" accept="image/*"></label>
+        <p class="hint" id="fhint" hidden></p>
+        <div class="rng"><span>Zoom</span><input type="range" id="zoom" min="1" max="3" step="0.01" value="1"><span id="zv">100%</span></div>
+        <div class="rng"><span>Kiri-kanan</span><input type="range" id="px" min="-1" max="1" step="0.01" value="0"><span></span></div>
+        <div class="rng"><span>Atas-bawah</span><input type="range" id="py" min="-1" max="1" step="0.01" value="0"><span></span></div>
+        <div class="row"><button id="left">← Geser</button><button id="right">Geser →</button><button id="del">Hapus slide</button></div>
+      </div>
+
+      <div class="sec">
+        <p class="h">Pemeriksaan</p>
+        <ul class="chk" id="checks"></ul>
+      </div>
+
+      <div class="sec">
+        <p class="h">Caption <span class="cnt" id="ccount">0 / 500</span></p>
+        <textarea id="cap" rows="6"></textarea>
+        <div class="row"><button id="copy">Salin caption</button></div>
+      </div>
+
+      <div class="sec">
+        <p class="h">Unduh</p>
+        <div class="row"><button class="grad" id="zip">Unduh semua slide (ZIP)</button></div>
+        <div class="row"><button id="one">Unduh slide ini (PNG)</button></div>
+        <p class="note" id="dnote" aria-live="polite"></p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+{
+const W=1080,H=1350,$=id=>document.getElementById(id);
+const loadImg=src=>new Promise(r=>{if(!src)return r(null);const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src});
+const AKUN=[{id:"kicauonline",grup:"Isu Publik"},{id:"yapberita",grup:"Isu Publik"},{id:"woy.info",grup:"Isu Publik"},{id:"bincangbangsa",grup:"Eksekutif"},{id:"klipgov",grup:"Eksekutif"},{id:"BahasNegeri",grup:"Eksekutif"},{id:"suaranyarakyat",grup:"Legislatif"},{id:"spillsenayan",grup:"Legislatif"},{id:"cerita.senayan",grup:"Legislatif"},{id:"popcore",grup:"Viral"},{id:"zonafaktual",grup:"Viral"},{id:"faktadink",grup:"Viral"},{id:"paham.ekonomi",grup:"Ekonomi"},{id:"hitunguang",grup:"Ekonomi"},{id:"duitlogy",grup:"Ekonomi"}];
+const REG={},STORE={};let ACC=null,slides=[],cur=0,curSlot=0,verif=[];
+function mk(type,text=""){return{type,text,text2:"",blok:"",tgl:"",bln:"",ket:"",srcl:"",fit:false,hint:"",nama:"",jab:"",photo:null,src:"",zoom:1,px:0,py:0,warn:[]}}
+// teks kaya: **sorot**, *sorot*, _rincian_
+function runs(str){const out=[],re=/\*\*\*(.+?)\*\*\*|\*\*(.+?)\*\*|\*(.+?)\*|_(.+?)_/g;let m,i=0;
+  while(m=re.exec(str)){if(m.index>i)out.push({t:str.slice(i,m.index),s:"n"});out.push({t:m[1]??m[2]??m[3]??m[4],s:m[1]!=null||m[4]!=null?"r":"s"});i=re.lastIndex}
+  if(i<str.length)out.push({t:str.slice(i),s:"n"});return out}
+const plain=s=>s.replace(/\*\*\*(.+?)\*\*\*|\*\*(.+?)\*\*|\*(.+?)\*|_(.+?)_/g,(a,b,c,d,e)=>b??c??d??e);
+function layout(ctx,text,maxW,fs,base,fam=ACC.fam){ // -> lines of segments, null = alinea kosong
+  const fonts={n:`${base} ${fs}px ${fam}`,s:`700 ${fs}px ${fam}`,r:`italic 700 ${fs}px ${fam}`};
+  const lines=[];const paras=text.replace(/\r/g,"").trim().split(/\n\s*\n/);
+  paras.forEach((p,pi)=>{if(pi)lines.push(null);
+    p.split("\n").forEach(raw=>{let line=[],w=0;
+      const toks=[];runs(raw.trim()).forEach(r=>r.t.split(/(\s+)/).forEach(t=>{if(t)toks.push({t:/^\s+$/.test(t)?" ":t,s:r.s})}));
+      for(const tk of toks){ctx.font=fonts[tk.s];const tw=ctx.measureText(tk.t).width;
+        if(tk.t===" "){if(line.length)line.push({...tk,w:tw});w+=line.length?tw:0;continue}
+        if(w+tw>maxW&&line.length){while(line.length&&line[line.length-1].t===" ")line.pop();lines.push(line);line=[];w=0}
+        line.push({...tk,w:tw});w+=tw}
+      while(line.length&&line[line.length-1].t===" ")line.pop();lines.push(line)})});
+  return{lines,fonts}}
+function drawLines(ctx,L,x,y,lh,fs,colors,align="left",maxW=0){
+  const asc=ACC.metrics.asc,cont=ACC.metrics.cont;
+  L.lines.forEach((ln,i)=>{if(!ln)return;const by=y+i*lh+(lh-cont*fs)/2+asc*fs;
+    let tx=x;if(align==="center"){const tw=ln.reduce((a,s)=>a+s.w,0);tx=x+(maxW-tw)/2}
+    for(const sg of ln){ctx.font=L.fonts[sg.s];ctx.fillStyle=colors[sg.s];ctx.fillText(sg.t,tx,by);tx+=sg.w}})}
+function photo(ctx,s,x,y,w,h,contain=false){
+  ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();
+  if(s.photo&&contain){const im=s.photo,sc=Math.min(w/im.width,h/im.height)*s.zoom,dw=im.width*sc,dh=im.height*sc;
+    ctx.drawImage(im,x+(w-dw)/2+s.px*w/2,y+(h-dh)+s.py*h/2,dw,dh)}
+  else if(s.photo){const im=s.photo,sc=Math.max(w/im.width,h/im.height)*s.zoom,dw=im.width*sc,dh=im.height*sc;
+    ctx.drawImage(im,x+(w-dw)/2-s.px*(dw-w)/2,y+(h-dh)/2-s.py*(dh-h)/2,dw,dh)}
+  else{ctx.fillStyle="#3A3A40";ctx.fillRect(x,y,w,h);ctx.fillStyle="#9A9AA3";ctx.font="600 34px Inter";ctx.textAlign="center";
+    ctx.fillText("Foto belum dipasang",Math.max(x,0)+Math.min(w,W)/2,y+Math.min(h,H-y)/2);ctx.textAlign="left"}
+  ctx.restore()}
+
+// Pembaca baku satu baris S: catatan FOTO, nama BLOK, alinea (//), dan segmen berlabel. Dipakai akun yang memakai tata tulis baku.
+function parseSlide(x,i,n){let foto=null,note="",blok=null;
+  const ps=x.parts.filter(p=>{let f;
+    if(f=p.match(/^FOTO\[(\d+)\]\s*(?:\((.*)\))?$/i)){foto=f[1];note=(f[2]||"").toLowerCase();return false}
+    if(f=p.match(/^BLOK\s*:\s*(.*)$/i)){blok=f[1].toLowerCase();return false}
+    return !/^TANPA FOTO$/i.test(p)});
+  let body=ps.join(" | ").trim();
+  body=body.replace(/\s+\/\s+(?=(Tanggal|Bulan|Keterangan|Sumber|Label|Atribusi|Penutup|Kartu|Blok)\s*:)/gi," // ");
+  const fld={},segs=body.split(/\s*\/\/\s*/).filter(g=>{const m=g.match(/^(Blok|Tahapan|Atribusi|Label|Kartu|Tanggal|Keterangan|Sumber|Penutup)\s*:\s*(.*)$/i);
+    if(m){fld[m[1].toLowerCase().replace("label","atribusi").replace("tahapan","blok")]=m[2].trim();return false}return true}).map(v=>v.trim()).filter(Boolean);
+  return{i,last:i>0&&i===n-1,foto,note,blok,body,segs,fld,text:segs.join("\n\n")}}
+window.RK={W,H,layout,drawLines,photo,plain,mk,runs,parseSlide,register:a=>{REG[a.id]=a}};
+const cv=$("cv"),ctx=cv.getContext("2d");
+let thumbs=[];
+function draw(){if(!ACC)return;
+  slides.forEach((s,i)=>{const c=thumbs[i];if(c)ACC.render(c.getContext("2d"),s,i)});
+  ACC.render(ctx,slides[cur],cur);checks();strip(false)}
+let raf=0;const req=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(draw)};
+RK.redraw=req;RK.count=()=>slides.length;
+const label=(s,i)=>`${i+1}. ${ACC.names[s.type]||s.type}`;
+function strip(rebuild=true){
+  const el=$("strip");
+  if(rebuild||el.querySelectorAll(".th").length!==slides.length){
+    el.innerHTML="";thumbs=slides.map((s,i)=>{const b=document.createElement("button");b.className="th";b.type="button";
+      const c=document.createElement("canvas");c.width=W;c.height=H;const sp=document.createElement("span");
+      b.append(c,sp);b.onclick=()=>{cur=i;curSlot=0;sync();draw()};el.appendChild(b);return c});
+    const add=document.createElement("button");add.className="add";add.type="button";add.textContent="+ Slide isi";
+    add.onclick=()=>{const k=slides.filter(s=>s.type.startsWith("isi")).length,tl=ACC.closing.includes(slides.at(-1).type)?1:0;
+      slides.splice(slides.length-tl,0,mk(ACC.newIsi(k)));cur=slides.length-1-tl;strip();sync();draw()};
+    el.appendChild(add);slides.forEach((s,i)=>ACC.render(thumbs[i].getContext("2d"),s,i));
+  }
+  el.querySelectorAll(".th").forEach((b,i)=>{b.setAttribute("aria-current",i===cur);const sp=b.querySelector("span");sp.textContent=label(slides[i],i);sp.className=slides[i].warn.some(w=>w[0]==="x")?"bad":""});
+}
+function checks(){
+  const ul=$("checks");ul.innerHTML="";
+  const add=(k,t)=>{const li=document.createElement("li");if(k)li.className=k;li.textContent=t;ul.appendChild(li)};
+  verif.forEach(v=>add("w",`Verifikasi terbuka: ${v}`));
+  slides.forEach((s,i)=>s.warn.forEach(([k,t])=>add(k,`Slide ${i+1}: ${t}`)));
+  const c=$("cap").value,n=[...c].length,tags=c.match(/#[\p{L}\p{N}_]+/gu)||[];
+  add(n>500?"x":"",`Caption ${n} karakter (maks 500)`);
+  if(c.trim()){add(tags.length===5?"":"x",`Hashtag ${tags.length} (wajib tepat 5)`);add(tags[0]&&tags[0].toLowerCase()===ACC.hashtag.toLowerCase()?"":"x",`Hashtag pertama ${ACC.hashtag}`);
+    const al=c.split(/\n\s*\n/).map(x=>x.trim()).filter(x=>x&&!/^#/.test(x)).length,want=ACC.format==="A"?3:2;add(al===want?"":"w",`Caption ${al} alinea (Format ${ACC.format}: ${want} alinea)`)}
+  const ce=$("ccount");ce.textContent=`${n} / 500`;ce.classList.toggle("over",n>500);
+}
+function sync(){
+  const s=slides[cur],u=ACC.ui(s);$("sname").textContent=label(s,cur);$("type").value=s.type;$("text").value=s.text;
+  $("textLabel").textContent=u.text||"Teks";$("markHint").innerHTML=ACC.markHint;$("markHint").hidden=s.type==="cover";
+  $("tcRow").hidden=!u.tcase;$("tcase").textContent=u.tcase||"";
+  $("lbl").hidden=!u.lbl;if(u.lbl){$("namaL").textContent=u.lbl[0];$("jabL").textContent=u.lbl[1]}
+  $("lfit").hidden=!u.fit;$("lText2").hidden=!u.t2;$("t2Label").textContent=u.t2||"";
+  $("lBlok").hidden=!u.blok;$("blokHint").textContent=u.blok||"";$("ktgl").hidden=!u.tgl;$("lsrc").hidden=!(u.tgl||u.src);$("srcL").textContent=u.src||"Baris sumber";$("lfile").hidden=u.file===false;
+  $("blok").value=s.blok;$("text2").value=s.text2;$("fit").checked=!!s.fit;for(const k of["tgl","bln","ket","srcl"])$(k).value=s[k];
+  $("nama").value=s.nama;$("jab").value=s.jab;const ns=u.slots||1;if(curSlot>=ns)curSlot=0;$("lslot").hidden=ns<2;$("slot").innerHTML=Array.from({length:ns},(_,k)=>`<option value="${k}">${k+1}${u.slotNames&&u.slotNames[k]?", "+u.slotNames[k]:""}</option>`).join("");$("slot").value=curSlot;
+  const ph=P();$("zoom").value=ph.zoom;$("px").value=ph.px;$("py").value=ph.py;$("zv").textContent=Math.round(ph.zoom*100)+"%";
+  $("fhint").hidden=!s.hint;$("fhint").textContent="Foto yang diminta naskah: "+s.hint;$("left").disabled=cur===0;$("right").disabled=cur===slides.length-1;$("del").disabled=slides.length<2;$("file").value="";
+  save();
+}
+// naskah
+function parseV1(txt){
+  const L=txt.replace(/\r/g,"").split("\n"),meta={},sl=[],cap=[],fotos={};let mode=null;
+  for(const ln of L){let m;
+    if(m=ln.match(/^\s*S(\d+)\s*\|(.*)$/i)){mode=null;sl.push({n:+m[1],parts:m[2].split("|").map(x=>x.trim())});continue}
+    if(m=ln.match(/^\s*CAPTION\s*:\s*(.*)$/i)){mode="cap";if(m[1])cap.push(m[1]);continue}
+    if(m=ln.match(/^\s*HASHTAG\s*:\s*(.*)$/i)){mode=null;meta.HASHTAG=m[1].trim();continue}
+    if(m=ln.match(/^\s*FOTO\s*:\s*(.*)$/i)){mode=null;
+      m[1].replace(/^[^→]*→\s*/,"").split(/;\s*(?=FOTO\[)/i).forEach(f=>{const k=f.match(/FOTO\[(\d+)\]\s*:\s*(?:S\d+\s*,\s*)?(.*)/i);if(k)fotos[k[1]]=k[2].trim()});continue}
+    if(mode==="cap"){cap.push(ln);continue}
+    if(m=ln.match(/^\s*([A-Z][A-Z ]{1,20})\s*:\s*(.*)$/))meta[m[1].trim()]=m[2].trim()}
+  if(!sl.length)return null;
+  const out=ACC.mapAll(sl,meta,fotos);
+  out.forEach((s,i)=>{const f=sl[i].parts.map(p=>p.match(/^FOTO\[(\d+)\]/i)).find(Boolean);s.hint=f&&fotos[f[1]]?`FOTO[${f[1]}], ${fotos[f[1]]}`:"";
+    const old=slides[i];if(old&&old.photo&&!/^blok/.test(s.type)){s.photo=old.photo;s.src=old.src;s.zoom=old.zoom;s.px=old.px;s.py=old.py}if(old&&old.more)s.more=old.more;});
+  const v=(meta["VERIFIKASI TERBUKA"]||"").split(/;\s*/).map(x=>x.trim()).filter(x=>x&&!/^(tidak ada|-|nihil)\.?$/i.test(x));
+  let c=cap.join("\n").trim();if(meta.HASHTAG)c=(c?c+"\n\n":"")+meta.HASHTAG;
+  return{slides:out,cap:c||null,meta,verif:v}}
+$("parse").onclick=()=>{const v=$("naskah").value,n=$("pnote"),ak=(v.match(/^\s*AKUN\s*:\s*(\S+)/im)||[])[1];
+  if(ak&&ak.replace(/\W/g,"").toLowerCase()!==ACC.id.replace(/\W/g,"").toLowerCase()){n.className="note err";n.textContent=`Naskah ini untuk akun ${ak}, sedangkan yang terbuka ${ACC.name}. Pindah akun dulu di atas.`;return}
+  const r=parseV1(v);
+  if(!r){n.className="note err";n.textContent="Tidak menemukan baris S1 |, S2 |, dan seterusnya. Cek blok NASKAH yang ditempel.";return}
+  slides=r.slides;verif=r.verif;if(r.cap!=null)$("cap").value=r.cap;cur=0;n.className="note";
+  const mt=[r.meta.TIPE,r.meta.MODE&&r.meta.MODE!=="-"&&"mode "+r.meta.MODE].filter(Boolean).join(", ");
+  n.textContent=`${slides.length} slide terisi${r.cap!=null?", caption dan hashtag ikut terisi":""}${mt?" ("+mt+")":""}. Pasang foto sesuai permintaan di bawah kolom Foto tiap slide.`;strip();sync();draw()};
+// kontrol
+const S=()=>slides[cur];
+// slide bertiga foto (popcore): foto ke-1 di slide itu sendiri, foto ke-2 dan seterusnya di s.more
+const P=()=>{const s=S();if(!curSlot)return s;s.more=s.more||[];return s.more[curSlot-1]||(s.more[curSlot-1]={photo:null,src:"",zoom:1,px:0,py:0,fit:false})};
+$("slot").onchange=e=>{curSlot=+e.target.value;sync();req()};
+$("type").onchange=e=>{const s=S();s.type=e.target.value;if(s.type==="cover")s.text=plain(s.text);const u=ACC.ui(s);if(u.fit&&!s.photo)s.fit=true;sync();req()};
+$("text").oninput=e=>{S().text=e.target.value;save();req()};
+$("nama").oninput=e=>{S().nama=e.target.value;save();req()};
+$("jab").oninput=e=>{S().jab=e.target.value;save();req()};
+$("tcase").onclick=()=>{if(ACC.tcase)ACC.tcase(S());sync();req()};
+$("text2").oninput=e=>{S().text2=e.target.value;save();req()};
+$("blok").oninput=e=>{S().blok=e.target.value;save();req()};
+$("fit").onchange=e=>{S().fit=e.target.checked;S().zoom=1;S().px=0;S().py=0;sync();req()};
+for(const k of["tgl","bln","ket","srcl"])$(k).oninput=e=>{S()[k]=e.target.value;save();req()};
+for(const k of["zoom","px","py"])$(k).oninput=e=>{P()[k]=+e.target.value;$("zv").textContent=Math.round(P().zoom*100)+"%";req()};
+function setPhoto(file,s=P()){if(!file||!file.type.startsWith("image/"))return;const u=URL.createObjectURL(file);
+  loadImg(u).then(im=>{if(!im)return;s.photo=im;s.src=u;s.zoom=1;s.px=0;s.py=0;sync();req()})}
+$("file").onchange=e=>setPhoto(e.target.files[0]);
+const big=$("big");
+big.ondragover=e=>{e.preventDefault();big.classList.add("drag")};big.ondragleave=()=>big.classList.remove("drag");
+big.ondrop=e=>{e.preventDefault();big.classList.remove("drag");setPhoto(e.dataTransfer.files[0])};
+let pd=null;
+cv.onpointerdown=e=>{if(!P().photo)return;pd={x:e.clientX,y:e.clientY,px:P().px,py:P().py};cv.setPointerCapture(e.pointerId);cv.style.cursor="grabbing"};
+cv.onpointermove=e=>{if(!pd)return;const k=W/cv.clientWidth/250;P().px=Math.max(-1,Math.min(1,pd.px-(e.clientX-pd.x)*k));P().py=Math.max(-1,Math.min(1,pd.py-(e.clientY-pd.y)*k));$("px").value=P().px;$("py").value=P().py;req()};
+cv.onpointerup=cv.onpointercancel=()=>{pd=null;cv.style.cursor="grab"};
+const move=d=>{const j=cur+d;[slides[cur],slides[j]]=[slides[j],slides[cur]];cur=j;strip();sync();draw()};
+$("left").onclick=()=>move(-1);$("right").onclick=()=>move(1);
+$("del").onclick=()=>{slides.splice(cur,1);cur=Math.min(cur,slides.length-1);strip();sync();draw()};
+$("cap").oninput=()=>{save();checks()};
+$("copy").onclick=async()=>{try{await navigator.clipboard.writeText($("cap").value);$("dnote").textContent="Caption tersalin."}catch{$("dnote").textContent="Tidak bisa menyalin otomatis. Pilih teks caption lalu salin manual."}};
+
+
+// simpan draf teks per akun (bukan foto)
+const KEY=()=>"rakit-"+ACC.id;
+function save(){if(!ACC)return;try{localStorage.setItem(KEY(),JSON.stringify({n:$("naskah").value,c:$("cap").value,v:verif,s:slides.map(({type,text,text2,blok,tgl,bln,ket,srcl,fit,hint,nama,jab})=>({type,text,text2,blok,tgl,bln,ket,srcl,fit,hint,nama,jab}))}))}catch{}}
+function load(){let d=null;try{d=JSON.parse(localStorage.getItem(KEY())||"null")}catch{}
+  if(d&&d.s&&d.s.length){slides=d.s.map(x=>Object.assign(mk(x.type,x.text),x,{photo:null,warn:[]}));$("naskah").value=d.n||"";$("cap").value=d.c||"";verif=d.v||[]}
+  else{slides=ACC.defaults.map(t=>mk(t));$("naskah").value="";$("cap").value="";verif=[]}cur=0}
+// unduh
+let dl=null;
+const png=(s,i)=>new Promise(r=>{const c=document.createElement("canvas");c.width=W;c.height=H;ACC.render(c.getContext("2d"),s,i);c.toBlob(b=>r(b),"image/png")});
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+const crc=b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=CRC[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0};
+function zip(files){const parts=[],cen=[];let off=0;const enc=new TextEncoder();
+  for(const f of files){const nm=enc.encode(f.name),c=crc(f.data),h=new DataView(new ArrayBuffer(30));
+    h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint32(14,c,true);h.setUint32(18,f.data.length,true);h.setUint32(22,f.data.length,true);h.setUint16(26,nm.length,true);
+    parts.push(h.buffer,nm,f.data);
+    const d=new DataView(new ArrayBuffer(46));d.setUint32(0,0x02014b50,true);d.setUint16(4,20,true);d.setUint16(6,20,true);d.setUint32(16,c,true);d.setUint32(20,f.data.length,true);d.setUint32(24,f.data.length,true);d.setUint16(28,nm.length,true);d.setUint32(42,off,true);
+    cen.push(d.buffer,nm);off+=30+nm.length+f.data.length}
+  const cs=cen.reduce((a,b)=>a+(b.byteLength??b.length),0),e=new DataView(new ArrayBuffer(22));
+  e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
+  return new Blob([...parts,...cen,e.buffer])}
+const stamp=()=>{const d=new Date(),p=n=>String(n).padStart(2,"0");return`${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}`};
+async function saveFile(name,data){const n=$("dnote");n.className="note";
+  if(!dl){n.className="note err";n.textContent="Unduhan belum tersedia di tampilan ini. Buka artefak ini langsung di claude.ai.";return}
+  try{await dl.save({filename:name,data});n.textContent=`${name} tersimpan.`}
+  catch(e){n.className="note err";n.textContent=e&&e.code==="declined"?"Unduhan dibatalkan.":"Unduhan gagal: "+(e&&e.message||"coba lagi.")}}
+$("one").onclick=async()=>{await saveFile(`${ACC.id}-${stamp()}-${String(cur+1).padStart(2,"0")}.png`,await png(S(),cur))};
+$("zip").onclick=async()=>{const bad=slides.filter(s=>s.warn.some(w=>w[0]==="x")).length;
+  if(bad)$("dnote").textContent=`Catatan: ${bad} slide masih punya tanda merah di Pemeriksaan.`;
+  const files=[];for(let i=0;i<slides.length;i++){const b=await png(slides[i],i);files.push({name:`${ACC.id}-${String(i+1).padStart(2,"0")}.png`,data:new Uint8Array(await b.arrayBuffer())})}
+  await saveFile(`${ACC.id}-${stamp()}.zip`,zip(files))};
+(async()=>{for(let k=0;k<40&&!window.claude;k++)await new Promise(r=>setTimeout(r,250));try{dl=window.claude?await window.claude.use("downloads"):null}catch{dl=null}if(!dl){$("zip").disabled=true;$("one").disabled=true;$("dnote").textContent="Unduhan hanya tersedia saat artefak dibuka di claude.ai."}})();
+
+
+// akun
+function nav(){$("acc").innerHTML=AKUN.map(a=>`<button type="button" data-id="${a.id}" aria-pressed="${ACC&&ACC.id===a.id}" title="Grup ${a.grup}">${a.id}</button>`).join("");
+  $("acc").querySelectorAll("button").forEach(b=>b.onclick=()=>pilih(b.dataset.id))}
+const loaded={};
+function muat(id){if(REG[id])return Promise.resolve(REG[id]);
+  return loaded[id]||(loaded[id]=new Promise((res,rej)=>{const sc=document.createElement("script");sc.src=`akun/${id}.js`;sc.onload=()=>REG[id]?res(REG[id]):rej();sc.onerror=rej;document.body.appendChild(sc)}))}
+async function pilih(id){
+  if(ACC&&ACC.id===id)return;
+  if(ACC){save();STORE[ACC.id]={slides,cur,verif}}
+  $("stage").classList.add("loading");
+  let a;try{a=await muat(id)}catch{$("pnote").className="note err";$("pnote").textContent=`Alat ${id} gagal dimuat. Muat ulang halaman.`;$("stage").classList.remove("loading");return}
+  if(!a._ready){if(a.fontCss){const st=document.createElement("style");st.textContent=a.fontCss;document.head.appendChild(st)}
+    a._ready=Promise.all([loadImg(a.assets.latar),loadImg(a.assets.logo),...["400 40px","700 40px","italic 700 40px"].map(f=>document.fonts.load(`${f} ${a.fam}`)),...a.fontLoads.map(f=>document.fonts.load(f))].map(p=>Promise.resolve(p).catch(()=>null)))
+      .then(([l,g])=>{a.imgs.latar=l;a.imgs.logo=g})}
+  await a._ready;
+  ACC=a;document.documentElement.style.setProperty("--yel",a.accent);document.documentElement.style.setProperty("--red",a.accent2);
+  $("accName").textContent=a.name;$("accKit").textContent=a.kit;document.title="Rakit Carousel "+a.name;
+  $("type").innerHTML=a.types.map(([v,t])=>`<option value="${v}">${t}</option>`).join("");
+  if(STORE[id]){({slides,cur,verif}=STORE[id]);let d=null;try{d=JSON.parse(localStorage.getItem(KEY())||"null")}catch{}$("naskah").value=d?d.n||"":"";$("cap").value=d?d.c||"":""}else load();
+  $("pnote").textContent="";$("dnote").textContent="";
+  try{localStorage.setItem("rakit-akun",id)}catch{}if(location.hash!=="#"+id)history.replaceState(null,"","#"+id);
+  nav();strip();sync();draw();$("stage").classList.remove("loading")}
+window.addEventListener("hashchange",()=>{const h=location.hash.slice(1);if(AKUN.some(a=>a.id===h))pilih(h)});
+nav();
+{let start=location.hash.slice(1);if(!AKUN.some(a=>a.id===start)){try{start=localStorage.getItem("rakit-akun")}catch{}}if(!AKUN.some(a=>a.id===start))start=AKUN[0].id;pilih(start)}
+}
+</script>
+</body>
+</html>

@@ -369,7 +369,7 @@ function nav(){$("acc").innerHTML=AKUN.map(a=>`<button type="button" data-id="${
   $("acc").querySelectorAll("button").forEach(b=>b.onclick=()=>pilih(b.dataset.id))}
 const loaded={};
 function muat(id){if(REG[id])return Promise.resolve(REG[id]);
-  return loaded[id]||(loaded[id]=new Promise((res,rej)=>{const sc=document.createElement("script");sc.src=`akun/${id}.js`;sc.onload=()=>REG[id]?res(REG[id]):rej();sc.onerror=rej;document.body.appendChild(sc)}))}
+  return loaded[id]||(loaded[id]=new Promise((res,rej)=>{const sc=document.createElement("script");sc.src=`akun/${id}.js?v=20261219b`;sc.onload=()=>REG[id]?res(REG[id]):rej();sc.onerror=rej;document.body.appendChild(sc)}))}
 async function pilih(id){
   if(ACC&&ACC.id===id)return;
   if(ACC){save();STORE[ACC.id]={slides,cur,verif}}

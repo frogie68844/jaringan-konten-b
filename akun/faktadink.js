@@ -33,10 +33,14 @@ function render(ctx,s,i){
   s.warn=[];ctx.clearRect(0,0,W,H);ctx.textBaseline="alphabetic";ctx.letterSpacing="0px";
   if(s.type==="tutup"){
     ctx.fillStyle=INK;ctx.fillRect(0,0,W,H);burst(ctx,72,104,96,YEL);
-    if(s.photo){kartuFoto(ctx,s,642,112,366,400)}
     let fs=54,L,n;for(;;){ctx.letterSpacing=(-fs/54)+"px";L=layout(ctx,plain(s.text),936,fs,700,F);for(const k in L.fonts)L.fonts[k]=`700 ${fs}px ${F}`;n=L.lines.length;if(n*fs*1.26<=650||fs<=44)break;fs-=2}
-    const th=n*fs*1.26,top=Math.max(290,940-th);drawL(ctx,L,72,top,fs*1.26,fs,{n:BONE,s:YEL,r:BONE},700,false);ctx.letterSpacing="0px";
-    if(s.photo&&top<526)s.warn.push(["x","Kutipan terlalu panjang sehingga menabrak potret. Pendekkan kutipan atau lepas potretnya."]);
+    const th=n*fs*1.26,top=Math.max(290,940-th);
+    if(s.photo){
+      const gap=top-112-32,h=Math.min(560,Math.max(400,gap)),w=Math.min(720,Math.round(h*1.2));
+      kartuFoto(ctx,s,1008-w,112,w,h);
+      if(top<112+h+20)s.warn.push(["x","Kutipan terlalu panjang sehingga menabrak potret. Pendekkan kutipan atau lepas potretnya."]);
+    }
+    drawL(ctx,L,72,top,fs*1.26,fs,{n:BONE,s:YEL,r:BONE},700,false);ctx.letterSpacing="0px";
     const nm=s.nama.trim(),lab=(s.text2.trim()||(nm?"KATA SUMBER":"PESAN KUNCI")).toUpperCase();
     one(ctx,lab,72,964,24,20,700,YEL,3);ctx.fillStyle="rgba(247,243,234,.18)";ctx.fillRect(72,1004,936,2);
     if(nm){ctx.save();ctx.beginPath();ctx.rect(72,1040,936,56);ctx.clip();one(ctx,nm,72,1048,44,34,700,YEL);ctx.restore()}
